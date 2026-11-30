@@ -21,16 +21,18 @@ minisign signature from a key compiled into the binary. In `lexnm` the transport
 
 ## Size
 
-Release builds, measured in CI
-(`.github/workflows/size.yml`), bytes.
+Release builds for musl, measured in CI, bytes. Archives also hold the license,
+README and changelog.
 
-| x86_64 musl | binary | gzip -9 |
+| | x86_64 | aarch64 |
 | --- | ---: | ---: |
-| `lexn` before this work | 19 986 256 | 4 336 081 |
-| `lexnm` | 2 106 344 | 963 897 |
+| `lexnm` binary | 2 106 344 | 1 774 000 |
+| `lexnm` archive | 988 535 | 933 759 |
+| `lexn` binary before this work | 19 986 256 | not measured |
 
 Most of the difference is the tree-sitter parse tables (about 15 MB), then the
-TLS client (about 1.7 MB).
+TLS client (about 1.7 MB). `.github/workflows/size.yml` (run by hand) repeats
+the measurement.
 
 ## In a Dockerfile
 

@@ -33,7 +33,7 @@ fn every_byte_decodes_the_same() {
 fn every_character_encodes_the_same() {
     for (ours, reference) in PAGES {
         for ch in (0..=u32::from(char::MAX)).filter_map(char::from_u32) {
-            let doc = Document::from_text(&ch.to_string());
+            let doc = Document::from_text(ch.to_string());
             let text = doc.rope.to_string();
             let (bytes, _, unmappable) = reference.encode(&text);
             match encode_lex(&doc, ours) {

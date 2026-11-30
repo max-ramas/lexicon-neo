@@ -10,6 +10,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+#[cfg(not(windows))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Print the return hint and spawn an interactive shell in `cwd`.
@@ -89,12 +90,12 @@ fn prepare_shell() -> io::Result<ShellPrep> {
             });
         }
         let comspec = std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".into());
-        return Ok(ShellPrep {
+        Ok(ShellPrep {
             program: comspec,
             args: Vec::new(),
             envs: Vec::new(),
             cleanup: Vec::new(),
-        });
+        })
     }
 
     #[cfg(not(windows))]
@@ -179,17 +180,22 @@ fn prepare_fish(shell: &str) -> io::Result<ShellPrep> {
     })
 }
 
+#[cfg(not(windows))]
 fn temp_workdir(tag: &str) -> io::Result<PathBuf> {
     let n = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("lexn-suspend-{tag}-{n}"));
-    fs::create_dir_all(&dir)?;
+    let dir = std::env::temp_dir().join(format!("lexn-suspend-{tag}-{}-{n}", std::process::id()));
+    // The shell sources a file from here: owner-only, and fail if it already exists.
+    let mut builder = fs::DirBuilder::new();
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&dir)?;
     Ok(dir)
 }
 
 /// Safe single-quoting for embedding a path in a shell snippet.
+#[cfg(not(windows))]
 fn shell_single_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\"'\"'"))
 }
@@ -215,6 +221,7 @@ mod tests {
         assert!(!prep.program.is_empty());
     }
 
+    #[cfg(not(windows))]
     #[test]
     fn single_quote_escapes() {
         assert_eq!(shell_single_quote("a'b"), "'a'\"'\"'b'");

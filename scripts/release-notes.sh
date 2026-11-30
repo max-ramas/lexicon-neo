@@ -15,16 +15,16 @@ python3 - "$CHANGELOG" "$VERSION" <<'PY'
 import re, sys
 path, version = sys.argv[1], sys.argv[2]
 text = open(path, encoding="utf-8").read()
-# ## [0.1.0] — date   or ## [Unreleased]
-pat = re.compile(
-    rf"^## \[({re.escape(version)}|Unreleased)\][^\n]*\n(.*?)(?=^## \[|\Z)",
-    re.M | re.S,
-)
-m = pat.search(text)
+# ## [0.1.0] — date, falling back to ## [Unreleased]
+def section(name):
+    return re.search(
+        rf"^## \[{re.escape(name)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.M | re.S
+    )
+m = section(version) or section("Unreleased")
 if not m:
     print(f"lexn {version}")
     sys.exit(0)
-body = m.group(2).strip()
+body = m.group(1).strip()
 print(f"## lexn {version}\n")
 print(body if body else f"Release {version}.")
 PY

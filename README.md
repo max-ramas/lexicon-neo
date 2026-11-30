@@ -27,9 +27,9 @@ Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant
 
 > ### Privacy
 >
-> **Today:** **lexn** is local-first. It does not collect telemetry, open analytics connections, or upload your files. Installers and `cargo binstall` only fetch release assets when you ask them to.
+> **lexn** is local-first. The editor itself never opens a network connection: no telemetry, no analytics, no file uploads. Installers and `cargo binstall` only fetch release assets when you ask them to.
 >
-> **Planned:** an optional update check against [`update.rms-ds.com`](https://update.rms-ds.com) (OS, CPU architecture, and version only — no account, no file contents), with `LEXN_NO_UPDATE_CHECK=1` to disable it when that client path ships.
+> The one exception is explicit: `lexn --check-update` asks [`update.rms-ds.com`](https://update.rms-ds.com) whether a newer release exists. The request carries the channel, OS, CPU architecture and your version (no account, no file names or contents); like any web request it exposes your IP address to the server. Nothing is downloaded or installed. Set `LEXN_NO_UPDATE_CHECK=1` to disable it.
 
 ---
 
@@ -96,6 +96,7 @@ cargo run -p lexicon-neo -- README.md
 cargo run -p lexicon-neo -- --theme helix-dark --lang ru src/main.rs
 printf 'hello\n' | cargo run -p lexicon-neo       # pipe → untitled buffer
 cargo run -p lexicon-neo -- --list-themes         # batch (no UI)
+cargo run -p lexicon-neo -- --check-update        # newer release? (signed answer)
 cargo run -p lexicon-neo -- --to-md old.lex       # .lex → Markdown (stdout)
 cargo run -p lexicon-neo -- --help                # help only when asked (-h / -?)
 ```

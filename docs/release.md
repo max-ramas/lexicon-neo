@@ -22,7 +22,7 @@ Character and architecture are solid; reliability work is catching up (atomic sa
 - `app.rs` still a large orchestrator (markup/format extracted; more splits TBD)
 - Scenario coverage (emoji, rect blocks, session restore) still thin vs unit count
 - Windows: best-effort TTY reclaim; clipboard via PowerShell `Get-Clipboard` / `Set-Clipboard`
-- In-app `lexn update` client not shipped yet (install via brew / cargo / GH assets; update center hosts signed manifests)
+- `lexn --check-update` reports a newer signed release; self-update and rollback are not implemented (upgrade via brew / cargo / GH assets)
 - Incremental highlight uses Query captures (no injections / locals like full tree-sitter-highlight)
 
 ### Release CI
@@ -48,7 +48,8 @@ After upload the workflow:
 ### Suggested release steps
 1. Bump `workspace.package.version` if needed; sync CHANGELOG
 2. Commit + push `main`
-3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`
+3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`; the public half of the signing key lives in `scripts/release-ci.pub` and in `TRUSTED_KEYS` (`crates/lexn/src/update.rs`), the workflow refuses to publish otherwise
+   Never move a tag that was already released: the update center keeps releases immutable
 4. Tag `v0.1.1` (or next semver) and push the tag
 5. Wait for Release workflow; verify GH assets (portable + `.deb`/`.rpm`/`.pkg`/`.msi`), crates.io, `brew upgrade lexn`
 

@@ -95,6 +95,13 @@ impl Document {
         self.rope.len_bytes()
     }
 
+    /// Clamp a byte offset to the buffer and move it back to a char boundary
+    /// (saved cursors can point into a multi-byte char after external edits).
+    pub fn snap_byte(&self, byte: usize) -> usize {
+        let byte = byte.min(self.len_bytes());
+        self.rope.char_to_byte(self.rope.byte_to_char(byte))
+    }
+
     pub fn len_lines(&self) -> usize {
         self.rope.len_lines()
     }
@@ -979,7 +986,7 @@ impl Document {
             return None;
         }
         let text = self.rope.to_string();
-        let from = from.min(text.len());
+        let from = ceil_boundary(&text, from);
         if let Some(rel) = text[from..].find(query) {
             return Some(from + rel);
         }
@@ -994,13 +1001,8 @@ impl Document {
         let text = self.rope.to_string();
         let lower = text.to_ascii_lowercase();
         let q = query.to_ascii_lowercase();
-        let from = from.min(lower.len());
-        // Align to char boundary
-        let from = if lower.is_char_boundary(from) {
-            from
-        } else {
-            0
-        };
+        // `cursor + 1` may land inside a multi-byte char: continue from the next one.
+        let from = ceil_boundary(&lower, from);
         if let Some(rel) = lower[from..].find(&q) {
             return Some(from + rel);
         }
@@ -1090,6 +1092,14 @@ impl Default for Document {
     }
 }
 
+fn ceil_boundary(text: &str, from: usize) -> usize {
+    let mut from = from.min(text.len());
+    while !text.is_char_boundary(from) {
+        from += 1;
+    }
+    from
+}
+
 fn prev_char_boundary(rope: &Rope, byte: usize) -> usize {
     if byte == 0 {
         return 0;
@@ -1116,6 +1126,22 @@ fn next_char_boundary(rope: &Rope, byte: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn find_next_advances_over_multibyte_matches() {
+        let doc = Document::from_text("да нет да");
+        let second = doc.find_next_ci("да", 1).unwrap();
+        assert_eq!(second, "да нет ".len());
+        assert_eq!(doc.find_next("да", 1), Some(second));
+    }
+
+    #[test]
+    fn snap_byte_lands_on_char_boundary() {
+        let doc = Document::from_text("яz");
+        assert_eq!(doc.snap_byte(1), 0);
+        assert_eq!(doc.snap_byte(2), 2);
+        assert_eq!(doc.snap_byte(99), 3);
+    }
 
     #[test]
     fn insert_and_backspace() {

@@ -14,6 +14,7 @@
 
 mod startup;
 mod tty;
+mod update;
 
 use std::path::PathBuf;
 
@@ -29,6 +30,7 @@ Examples:
   cat log.txt | lexn        Edit command output in an untitled buffer
   ls -la | lexn --theme nord
   lexn --list-themes
+  lexn --check-update       Ask update.rms-ds.com for a newer release
   lexn --to-md old.lex      Convert .lex (or any file) → Markdown on stdout
 
 UX: no args on a TTY always starts the editor — never dumps --help.
@@ -73,6 +75,10 @@ struct Cli {
     /// Batch: convert a Lexicon `.lex` file to Markdown (no TUI)
     #[arg(long = "to-md", value_name = "FILE")]
     to_md: Option<PathBuf>,
+
+    /// Batch: check the RMS update center for a newer release (no TUI)
+    #[arg(long)]
+    check_update: bool,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -83,6 +89,11 @@ fn main() -> anyhow::Result<()> {
         for t in BuiltinTheme::all() {
             println!("{}", t.id());
         }
+        return Ok(());
+    }
+
+    if cli.check_update {
+        println!("{}", update::check()?);
         return Ok(());
     }
 

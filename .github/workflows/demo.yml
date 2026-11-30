@@ -33,4 +33,6 @@ jobs:
           git add docs/media
           git diff --cached --quiet && exit 0
           git commit -qm "Update README recording"
+          # The branch may have moved while recording.
+          git pull -q --rebase
           git push

@@ -119,16 +119,21 @@ cargo run -p lexn -- --help
 ## Установка
 
 ```bash
-cargo install lexn --locked
-cargo binstall lexn
-
+# Homebrew (общий tap RMS) — предпочтительно
 brew tap max-ramas/tap
 brew install lexn
 
-cargo install --path crates/lexn --force
+# Готовый бинарник с GitHub Releases
+cargo binstall --git https://github.com/max-ramas/lexicon-neo lexn
+# или скачать lexn_*_*.tar.gz / .zip со страницы Releases
+
+# Из git / клона (имя бинарника по-прежнему `lexn`)
+cargo install --git https://github.com/max-ramas/lexicon-neo --locked
 ```
 
-Пайплайн релизов: [docs/release.md](docs/release.md) · Homebrew: [docs/homebrew.md](docs/homebrew.md).
+> **Замечание:** имя `lexn` на crates.io занято чужим проектом, а ряд `lexn-*` — плейсхолдерами. Пока пакеты не переименуют, используйте Homebrew / Releases / `cargo install --git`.
+
+Пайплайн: [docs/release.md](docs/release.md) · Homebrew: [docs/homebrew.md](docs/homebrew.md).
 
 ## Документация
 

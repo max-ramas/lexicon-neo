@@ -156,22 +156,24 @@ Custom themes: View → Theme editor (`Ctrl+K Y`) → `~/.config/lexn/themes/`.
 ## Install
 
 ```bash
-# crates.io
-cargo install lexn --locked
-
-# prebuilt binary (GitHub Releases)
-cargo binstall lexn
-
-# Homebrew (shared RMS tap)
+# Homebrew (shared RMS tap) — recommended
 brew tap max-ramas/tap
 brew install lexn
 
-# From a clone
-cargo install --path crates/lexn --force
+# Prebuilt binary from GitHub Releases
+cargo binstall --git https://github.com/max-ramas/lexicon-neo lexn
+# or: download lexn_*_*.tar.gz / .zip from the Releases page
+
+# From git / a clone (binary is still named `lexn`)
+cargo install --git https://github.com/max-ramas/lexicon-neo --locked
+# cargo install --path crates/lexn --force
+
 lexn --version
 ```
 
-Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS (arm64 + x64) / Windows zip, attaches assets to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
+> **Note:** the crates.io name `lexn` is already taken by an unrelated project, and several `lexn-*` placeholder crates block a clean workspace publish. Prefer Homebrew / GitHub Releases / `cargo install --git` until package names are remapped (tracked for a follow-up).
+
+Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows, attaches assets to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 
 ## Docs
 

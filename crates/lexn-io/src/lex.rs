@@ -4,35 +4,24 @@
 //! - `0x30`–`0x39` — font slot 0–9
 //! - `0x5F` (`_`) — underline on
 //! - `0x2E` (`.`) — underline off
-//! - `0xFF` — literal 0xFF
+//! - `0xFF` — literal byte 0xFF in the file's code page
 //!
 //! Font slots (practical mapping):
 //! 0 normal, 1 italic, 2 bold, 3 bold+italic, 4 subscript, 5 superscript.
 
 use encoding_rs::Encoding;
-use lexn_core::{Document, MarkupAttr, MarkupSpan, MarkupSpans};
+use lexn_core::{Document, LexEncoding, MarkupAttr, MarkupSpan, MarkupSpans};
 
 use crate::IoError;
 
 const CMD: u8 = 0xFF;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LexEncoding {
-    /// DOS Cyrillic (classic Lexicon docs).
-    Cp866,
-    /// Windows-1251 fallback.
-    Windows1251,
-    /// Modern UTF-8 `.lex` (no mojibake when file is already Unicode).
-    Utf8,
-}
-
-impl LexEncoding {
-    fn encoding(self) -> Option<&'static Encoding> {
-        match self {
-            Self::Cp866 => Some(encoding_rs::IBM866),
-            Self::Windows1251 => Some(encoding_rs::WINDOWS_1251),
-            Self::Utf8 => None,
-        }
+/// Single-byte code page behind an encoding; `None` for UTF-8.
+fn code_page(enc: LexEncoding) -> Option<&'static Encoding> {
+    match enc {
+        LexEncoding::Cp866 => Some(encoding_rs::IBM866),
+        LexEncoding::Windows1251 => Some(encoding_rs::WINDOWS_1251),
+        LexEncoding::Utf8 => None,
     }
 }
 
@@ -152,6 +141,7 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
     let mut state = AttrState::default();
     let mut run_start = 0usize;
     let mut i = 0usize;
+    let mut unknown = 0usize;
 
     let flush = |out: &str, markup: &mut MarkupSpans, run_start: &mut usize, state: &AttrState| {
         let end = out.len();
@@ -177,16 +167,16 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
             i += 1;
             flush(&out, &mut markup, &mut run_start, &state);
             match cmd {
-                CMD => {
-                    out.push('\u{FFFD}');
-                    run_start = out.len();
-                }
+                CMD => match code_page(enc) {
+                    Some(page) => out.push_str(&page.decode_without_bom_handling(&[CMD]).0),
+                    None => out.push('\u{FFFD}'),
+                },
                 b'0'..=b'9' => {
                     state.font = cmd - b'0';
                 }
                 b'_' => state.underline = true,
                 b'.' => state.underline = false,
-                _ => {}
+                _ => unknown += 1,
             }
             continue;
         }
@@ -218,7 +208,7 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
             }
             LexEncoding::Cp866 | LexEncoding::Windows1251 => {
                 i += 1;
-                let encoding = enc.encoding().unwrap();
+                let encoding = code_page(enc).expect("single-byte encoding");
                 let raw = [b];
                 let (ch, _) = encoding.decode_without_bom_handling(&raw);
                 if ch == "\u{FFFD}" && b < 0x80 {
@@ -235,12 +225,30 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
     doc.markup = markup;
     doc.syntax_enabled = false;
     doc.language.clear();
+    doc.lex_encoding = enc;
+    doc.unknown_commands = unknown;
     doc
 }
 
-/// Encode Document → `.lex` bytes. Lossy for Unicode outside the chosen encoding.
+/// Encode Document → `.lex` bytes.
+///
+/// Fails with [`IoError::Unrepresentable`] rather than writing replacement text
+/// when a character does not exist in the chosen code page.
 pub fn encode_lex(doc: &Document, enc: LexEncoding) -> Result<Vec<u8>, IoError> {
     let text = doc.rope.to_string();
+    if let Some(page) = code_page(enc) {
+        let mut buf = [0u8; 4];
+        let mut missing = text
+            .chars()
+            .filter(|c| page.encode(c.encode_utf8(&mut buf)).2);
+        if let Some(first) = missing.next() {
+            return Err(IoError::Unrepresentable {
+                first,
+                count: missing.count() + 1,
+                encoding: enc,
+            });
+        }
+    }
     let mut out = Vec::with_capacity(text.len() + doc.markup.iter().count() * 2);
 
     let bytes_len = text.len();
@@ -316,7 +324,7 @@ pub fn encode_lex(doc: &Document, enc: LexEncoding) -> Result<Vec<u8>, IoError> 
                 }
             }
             LexEncoding::Cp866 | LexEncoding::Windows1251 => {
-                let encoding = enc.encoding().unwrap();
+                let encoding = code_page(enc).expect("single-byte encoding");
                 let s = ch.to_string();
                 let (encoded, _, _) = encoding.encode(&s);
                 if encoded.len() == 1 && encoded[0] == CMD {
@@ -406,5 +414,36 @@ mod tests {
     #[test]
     fn ascii_defaults_to_cp866() {
         assert_eq!(detect_lex_encoding(b"Hello"), LexEncoding::Cp866);
+    }
+
+    #[test]
+    fn unrepresentable_text_is_refused_not_mangled() {
+        let doc = Document::from_text("да — ✓ ✓");
+        let err = encode_lex(&doc, LexEncoding::Cp866).unwrap_err();
+        assert!(
+            matches!(err, IoError::Unrepresentable { count: 3, .. }),
+            "{err}"
+        );
+        let bytes = encode_lex(&doc, LexEncoding::Utf8).unwrap();
+        assert_eq!(load_lex_bytes(&bytes).rope.to_string(), "да — ✓ ✓");
+    }
+
+    #[test]
+    fn literal_ff_survives_every_code_page() {
+        for (enc, ch) in [
+            (LexEncoding::Cp866, "\u{A0}"),
+            (LexEncoding::Windows1251, "я"),
+        ] {
+            let bytes = encode_lex(&Document::from_text(ch), enc).unwrap();
+            assert_eq!(bytes, [CMD, CMD]);
+            assert_eq!(decode_lex(&bytes, enc).rope.to_string(), ch);
+        }
+    }
+
+    #[test]
+    fn unknown_commands_are_counted() {
+        let doc = decode_lex(&[b'a', CMD, 0x7A, b'b'], LexEncoding::Cp866);
+        assert_eq!(doc.rope.to_string(), "ab");
+        assert_eq!(doc.unknown_commands, 1);
     }
 }

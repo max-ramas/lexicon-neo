@@ -366,7 +366,8 @@ impl Keymap {
         self.ctrlk.push((KeyCode::Char('y'), Action::EditTheme));
         self.ctrlk.push((KeyCode::Char('l'), Action::PickKeymap));
         self.ctrlk.push((KeyCode::Char('a'), Action::ChmodAttr));
-        self.ctrlk.push((KeyCode::Char('x'), Action::ToggleExecute));
+        self.ctrlk.push((KeyCode::Char('i'), Action::ToggleExecute));
+        self.ctrlk.push((KeyCode::Char('n'), Action::PickEncoding));
     }
 
     fn bind(&mut self, modifiers: KeyModifiers, code: KeyCode, action: Action) {

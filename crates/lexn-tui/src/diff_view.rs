@@ -77,43 +77,26 @@ impl DiffOverlay {
 }
 
 fn git_head_blob(path: &Path) -> Option<String> {
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
-    let name = path.file_name()?.to_str()?;
-    // Prefer path relative to repo root when possible.
-    let rel = crate::gitgutter::git_command()
-        .args(["ls-files", "--full-name", "--", name])
-        .current_dir(parent)
-        .output()
-        .ok()?;
-    let rel_path = if rel.status.success() {
-        let s = String::from_utf8_lossy(&rel.stdout).trim().to_string();
-        if s.is_empty() {
-            name.to_string()
-        } else {
-            s.lines().next().unwrap_or(name).to_string()
-        }
-    } else {
-        name.to_string()
-    };
-    let out = crate::gitgutter::git_command()
-        .args(["show", &format!("HEAD:{rel_path}")])
-        .current_dir(parent)
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&out.stdout).into_owned())
+    crate::gitgutter::git_blob(path, "HEAD")
 }
 
 /// Minimal line-oriented LCS unified diff (fine for typical config/code files).
 pub fn unified_diff(old: &str, new: &str) -> Vec<DiffLine> {
     let a: Vec<&str> = old.lines().collect();
     let b: Vec<&str> = new.lines().collect();
-    let n = a.len();
-    let m = b.len();
+    // Identical head and tail need no table, so long files with small edits fit.
+    let head = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let tail = a[head..]
+        .iter()
+        .rev()
+        .zip(b[head..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let old_mid = &a[head..a.len() - tail];
+    let new_mid = &b[head..b.len() - tail];
+    let (n, m) = (old_mid.len(), new_mid.len());
     // DP table for LCS lengths — cap to keep memory sane.
-    if n * m > 400_000 {
+    if n.saturating_mul(m) > 4_000_000 {
         return vec![DiffLine {
             kind: DiffLineKind::Header,
             text: format!("(file too large to diff in-memory: {n}×{m} lines)"),
@@ -122,60 +105,51 @@ pub fn unified_diff(old: &str, new: &str) -> Vec<DiffLine> {
     let mut dp = vec![vec![0u32; m + 1]; n + 1];
     for i in (0..n).rev() {
         for j in (0..m).rev() {
-            dp[i][j] = if a[i] == b[j] {
+            dp[i][j] = if old_mid[i] == new_mid[j] {
                 dp[i + 1][j + 1] + 1
             } else {
                 dp[i + 1][j].max(dp[i][j + 1])
             };
         }
     }
-    let mut out = Vec::new();
-    out.push(DiffLine {
-        kind: DiffLineKind::Header,
-        text: "--- HEAD".into(),
-    });
-    out.push(DiffLine {
-        kind: DiffLineKind::Header,
-        text: "+++ buffer".into(),
-    });
-    let mut i = 0usize;
-    let mut j = 0usize;
-    while i < n && j < m {
-        if a[i] == b[j] {
-            out.push(DiffLine {
-                kind: DiffLineKind::Context,
-                text: format!(" {}", a[i]),
-            });
+    let line = |kind: DiffLineKind, prefix: char, text: &str| DiffLine {
+        kind,
+        text: format!("{prefix}{text}"),
+    };
+    let mut out = vec![
+        DiffLine {
+            kind: DiffLineKind::Header,
+            text: "--- HEAD".into(),
+        },
+        DiffLine {
+            kind: DiffLineKind::Header,
+            text: "+++ buffer".into(),
+        },
+    ];
+    out.extend(
+        a[..head]
+            .iter()
+            .map(|t| line(DiffLineKind::Context, ' ', t)),
+    );
+    let (mut i, mut j) = (0usize, 0usize);
+    while i < n || j < m {
+        if i < n && j < m && old_mid[i] == new_mid[j] {
+            out.push(line(DiffLineKind::Context, ' ', old_mid[i]));
             i += 1;
             j += 1;
-        } else if dp[i + 1][j] >= dp[i][j + 1] {
-            out.push(DiffLine {
-                kind: DiffLineKind::Del,
-                text: format!("-{}", a[i]),
-            });
+        } else if i < n && (j == m || dp[i + 1][j] >= dp[i][j + 1]) {
+            out.push(line(DiffLineKind::Del, '-', old_mid[i]));
             i += 1;
         } else {
-            out.push(DiffLine {
-                kind: DiffLineKind::Add,
-                text: format!("+{}", b[j]),
-            });
+            out.push(line(DiffLineKind::Add, '+', new_mid[j]));
             j += 1;
         }
     }
-    while i < n {
-        out.push(DiffLine {
-            kind: DiffLineKind::Del,
-            text: format!("-{}", a[i]),
-        });
-        i += 1;
-    }
-    while j < m {
-        out.push(DiffLine {
-            kind: DiffLineKind::Add,
-            text: format!("+{}", b[j]),
-        });
-        j += 1;
-    }
+    out.extend(
+        a[a.len() - tail..]
+            .iter()
+            .map(|t| line(DiffLineKind::Context, ' ', t)),
+    );
     out
 }
 

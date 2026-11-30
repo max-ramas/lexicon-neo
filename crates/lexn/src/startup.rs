@@ -3,7 +3,7 @@
 use std::io::{self, IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
-use lexn_core::Document;
+use lexn_core::{Document, LexEncoding};
 use lexn_io as lio;
 
 use crate::tty;
@@ -13,13 +13,18 @@ pub struct StartupDocs {
     pub docs: Vec<Document>,
     /// True when we consumed a stdin pipe (tty was reclaimed for the TUI).
     pub from_stdin_pipe: bool,
+    /// File arguments beyond the open-buffer limit.
+    pub skipped: usize,
 }
 
 /// Golden rule:
 /// - interactive TTY, no files → empty untitled buffer
 /// - file args → open them (≤10)
 /// - stdin not a TTY → read pipe into an untitled buffer (and reclaim tty)
-pub fn load_startup_docs(files: &[PathBuf]) -> anyhow::Result<StartupDocs> {
+pub fn load_startup_docs(
+    files: &[PathBuf],
+    encoding: Option<LexEncoding>,
+) -> anyhow::Result<StartupDocs> {
     let stdin = io::stdin();
     let piped = !stdin.is_terminal();
 
@@ -31,12 +36,14 @@ pub fn load_startup_docs(files: &[PathBuf]) -> anyhow::Result<StartupDocs> {
         None
     };
 
+    let mut skipped = 0;
     let file_docs = {
         let mut docs = Vec::new();
         let room = lexn_core::MAX_OPEN_DOCS.saturating_sub(usize::from(piped_text.is_some()));
         for p in files.iter().take(room) {
-            docs.push(open_or_new(p)?);
+            docs.push(open_or_new(p, encoding)?);
         }
+        skipped = files.len().saturating_sub(room);
         docs
     };
 
@@ -49,18 +56,20 @@ pub fn load_startup_docs(files: &[PathBuf]) -> anyhow::Result<StartupDocs> {
     Ok(StartupDocs {
         docs,
         from_stdin_pipe: piped,
+        skipped,
     })
 }
 
 /// Load a file argument; a path that does not exist yet becomes an empty buffer
 /// that is created on the first save.
-fn open_or_new(path: &Path) -> Result<Document, lio::IoError> {
-    match lio::load_path(path) {
+fn open_or_new(path: &Path, encoding: Option<LexEncoding>) -> Result<Document, lio::IoError> {
+    match lio::load_path_as(path, encoding) {
         Err(lio::IoError::Io(e)) if e.kind() == io::ErrorKind::NotFound => {
             let mut doc = Document::new();
             doc.path = Some(path.to_path_buf());
             lio::apply_language_from_path(&mut doc, path);
             doc.syntax_enabled = !doc.language.is_empty();
+            doc.lex_encoding = encoding.unwrap_or_default();
             Ok(doc)
         }
         other => other,
@@ -107,7 +116,7 @@ mod tests {
     #[test]
     fn missing_file_argument_is_a_new_buffer() {
         let path = std::env::temp_dir().join(format!("lexn-missing-{}.rs", std::process::id()));
-        let doc = open_or_new(&path).unwrap();
+        let doc = open_or_new(&path, None).unwrap();
         assert!(doc.is_empty());
         assert!(!doc.dirty);
         assert_eq!(doc.path.as_deref(), Some(path.as_path()));

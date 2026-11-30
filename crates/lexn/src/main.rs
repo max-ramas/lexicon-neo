@@ -21,6 +21,7 @@ use std::path::PathBuf;
 use clap::{ArgAction, Parser};
 use lexn_highlight::{BuiltinTheme, Theme};
 use lexn_i18n::Lang;
+use lexn_io::LexEncoding;
 use lexn_tui::{App, run};
 
 const AFTER_HELP: &str = "\
@@ -35,6 +36,10 @@ Examples:
 
 UX: no args on a TTY always starts the editor — never dumps --help.
 ";
+
+fn parse_encoding(value: &str) -> Result<LexEncoding, String> {
+    LexEncoding::parse(value).ok_or_else(|| "expected cp866, cp1251 or utf8".into())
+}
 
 #[derive(Debug, Parser)]
 #[command(
@@ -60,13 +65,17 @@ struct Cli {
     /// Files to open in the TUI (up to 10)
     files: Vec<PathBuf>,
 
-    /// UI language: en | ru
-    #[arg(long, default_value = "en")]
-    lang: String,
+    /// UI language: en | ru [default: en, or the restored session's]
+    #[arg(long)]
+    lang: Option<String>,
 
-    /// Theme id or path to JSON theme file
-    #[arg(long, default_value = "lexicon-blue")]
-    theme: String,
+    /// Theme id or path to JSON theme file [default: lexicon-blue]
+    #[arg(long)]
+    theme: Option<String>,
+
+    /// Encoding of `.lex` files: cp866 | cp1251 | utf8 [default: detect]
+    #[arg(long, value_name = "NAME", value_parser = parse_encoding)]
+    encoding: Option<LexEncoding>,
 
     /// List built-in themes and exit (no TUI)
     #[arg(long)]
@@ -98,33 +107,27 @@ fn main() -> anyhow::Result<()> {
     }
 
     if let Some(path) = cli.to_md {
-        let doc = lexn_io::load_path(&path)?;
+        let doc = lexn_io::load_path_as(&path, cli.encoding)?;
         let md = lexn_io::document_to_markdown(&doc);
         print!("{md}");
         return Ok(());
     }
 
     // --- interactive editor (default path) ---
-    let lang = Lang::parse(&cli.lang).unwrap_or(Lang::En);
-    let startup = startup::load_startup_docs(&cli.files)?;
+    let lang = cli.lang.as_deref().and_then(Lang::parse);
+    let startup = startup::load_startup_docs(&cli.files, cli.encoding)?;
 
-    let theme_arg = cli.theme;
-    let builtin_id = if std::path::Path::new(&theme_arg).is_file() {
-        "lexicon-blue"
-    } else {
-        theme_arg.as_str()
-    };
+    let theme_file = cli
+        .theme
+        .as_deref()
+        .filter(|t| std::path::Path::new(t).is_file());
+    let builtin_id = cli.theme.as_deref().filter(|_| theme_file.is_none());
 
-    let mut app = App::new(startup.docs, lang, builtin_id);
-    if std::path::Path::new(&theme_arg).is_file() {
-        match Theme::load_file(&theme_arg) {
-            Ok(t) => {
-                app.theme_id = t.name.clone();
-                app.theme = t;
-            }
-            Err(e) => eprintln!("theme load failed: {e}; using {}", app.theme_id),
-        }
-    }
+    let mut app = App::new(
+        startup.docs,
+        lang.unwrap_or(Lang::En),
+        builtin_id.unwrap_or("lexicon-blue"),
+    );
 
     if startup.from_stdin_pipe {
         app.status_message = "stdin → untitled buffer".into();
@@ -134,6 +137,29 @@ fn main() -> anyhow::Result<()> {
         if !app.try_restore_session() {
             app.open_startup_explorer();
         }
+    }
+    // Explicit flags win over the restored session.
+    if let Some(lang) = lang {
+        app.set_lang(lang);
+    }
+    if let Some(id) = builtin_id {
+        app.set_builtin_theme(id);
+    }
+    if let Some(path) = theme_file {
+        match Theme::load_file(path) {
+            Ok(t) => {
+                app.theme_id = t.name.clone();
+                app.theme = t;
+            }
+            Err(e) => eprintln!("theme load failed: {e}; using {}", app.theme_id),
+        }
+    }
+    if startup.skipped > 0 {
+        app.status_message = format!(
+            "{} {}",
+            startup.skipped,
+            lexn_i18n::Catalog::new(lang.unwrap_or(Lang::En)).t("status.files_skipped")
+        );
     }
 
     run(app)?;

@@ -48,6 +48,7 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
             "menu.item.shell",
             "menu.item.save",
             "menu.item.save_as",
+            "menu.item.encoding",
             "menu.item.chmod",
             "menu.item.quit",
         ],

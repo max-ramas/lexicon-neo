@@ -6,16 +6,6 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Resolve copy/move destination: if `dst` is an existing directory, place `src`'s
-/// basename inside it; otherwise treat `dst` as the final path.
-pub fn resolve_dest(src: &Path, dst: &Path) -> PathBuf {
-    if dst.is_dir() {
-        dst.join(src.file_name().unwrap_or_default())
-    } else {
-        dst.to_path_buf()
-    }
-}
-
 /// Copy a file or directory tree to `dst` (final path, not necessarily a dir).
 pub fn copy_path(src: &Path, dst: &Path) -> io::Result<()> {
     if same_file(src, dst) {
@@ -171,34 +161,6 @@ mod tests {
         assert_eq!(fs::read(&c).unwrap(), b"hi");
         remove_path(&a).unwrap();
         remove_path(&c).unwrap();
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn copy_into_directory() {
-        let root = tmp_dir();
-        let a = root.join("a.txt");
-        fs::write(&a, b"x").unwrap();
-        let sub = root.join("sub");
-        mkdir_path(&sub).unwrap();
-        let dest = resolve_dest(&a, &sub);
-        copy_path(&a, &dest).unwrap();
-        assert!(sub.join("a.txt").is_file());
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn resolve_dest_dir_appends_name() {
-        let root = tmp_dir();
-        let file = root.join("foo.txt");
-        fs::write(&file, b"z").unwrap();
-        let sub = root.join("d");
-        mkdir_path(&sub).unwrap();
-        assert_eq!(resolve_dest(&file, &sub), sub.join("foo.txt"));
-        assert_eq!(
-            resolve_dest(&file, &root.join("other.txt")),
-            root.join("other.txt")
-        );
         let _ = fs::remove_dir_all(&root);
     }
 

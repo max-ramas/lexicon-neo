@@ -129,6 +129,7 @@ pub fn describe_lio(catalog: &Catalog, err: &IoError, path: Option<&Path>) -> St
     match err {
         IoError::Io(e) => describe_io(catalog, e, path),
         IoError::Utf8(_) => catalog.t("error.utf8").to_string(),
+        IoError::Unrepresentable { .. } => err.to_string(),
     }
 }
 

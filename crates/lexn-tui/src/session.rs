@@ -64,15 +64,33 @@ impl Session {
         Self::config_dir().join("session.json")
     }
 
-    /// Prefer project-local `.lexn/session.json`, else global config.
+    /// One session per project, kept in the user's config directory so that
+    /// nothing is written into the project itself.
     pub fn resolve_path(project_root: Option<&Path>) -> PathBuf {
-        if let Some(root) = project_root {
-            let local = root.join(".lexn").join("session.json");
-            if local.exists() || root.exists() {
-                return local;
-            }
+        let Some(root) = project_root else {
+            return Self::path_global();
+        };
+        let absolute = std::path::absolute(root).unwrap_or_else(|_| root.to_path_buf());
+        let key = lexn_core::stable_hash(absolute.to_string_lossy().as_bytes());
+        Self::config_dir()
+            .join("sessions")
+            .join(format!("{key:016x}.json"))
+    }
+
+    /// The session at `path`, or one that an earlier version stored inside the
+    /// project. The latter comes with the repository, so only files within the
+    /// project are taken from it.
+    pub fn load_for(path: &Path, project_root: &Path) -> Option<Self> {
+        if path.exists() {
+            return Self::load(path);
         }
-        Self::path_global()
+        let mut session = Self::load(&project_root.join(".lexn").join("session.json"))?;
+        let root = fs::canonicalize(project_root).ok()?;
+        session
+            .files
+            .retain(|file| fs::canonicalize(&file.path).is_ok_and(|real| real.starts_with(&root)));
+        session.theme.clear();
+        Some(session)
     }
 
     pub fn load(path: &Path) -> Option<Self> {
@@ -119,6 +137,15 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_lives_outside_the_project() {
+        let root = std::env::temp_dir().join("lexn-session-project");
+        let path = Session::resolve_path(Some(&root));
+        assert!(path.starts_with(Session::config_dir().join("sessions")));
+        assert_eq!(path, Session::resolve_path(Some(&root)));
+        assert_ne!(path, Session::resolve_path(Some(&root.join("other"))));
+    }
 
     #[test]
     fn roundtrip_session_json_per_file_views() {

@@ -7,13 +7,12 @@ mod md;
 use std::fs;
 use std::path::Path;
 
-use lexn_core::Document;
+use lexn_core::{Document, stable_hash};
 use thiserror::Error;
 
 pub use atomic::write_atomic;
-pub use lex::{
-    LexEncoding, decode_lex, detect_lex_encoding, encode_lex, lex_payload_bytes, load_lex_bytes,
-};
+pub use lex::{decode_lex, detect_lex_encoding, encode_lex, lex_payload_bytes, load_lex_bytes};
+pub use lexn_core::LexEncoding;
 pub use md::document_to_markdown;
 
 #[derive(Debug, Error)]
@@ -22,6 +21,15 @@ pub enum IoError {
     Io(#[from] std::io::Error),
     #[error("not utf-8: {0}")]
     Utf8(#[from] std::string::FromUtf8Error),
+    #[error(
+        "{count} character(s), first '{first}', do not exist in {}",
+        encoding.label()
+    )]
+    Unrepresentable {
+        first: char,
+        count: usize,
+        encoding: LexEncoding,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,10 +59,12 @@ pub fn load_path(path: &Path) -> Result<Document, IoError> {
 
 pub fn load_utf8(path: &Path) -> Result<Document, IoError> {
     let bytes = fs::read(path)?;
+    let stamp = stable_hash(&bytes);
     let text = String::from_utf8(bytes)?;
     let mut doc = Document::from_text(&text);
     doc.path = Some(path.to_path_buf());
     doc.dirty = false;
+    doc.disk_stamp = Some(stamp);
     apply_language_from_path(&mut doc, path);
     // Enable HL flag when extension maps to a language; engine attach is separate
     // (`create_highlighter` / `supported_language`) and may still be a no-op paint.
@@ -63,28 +73,62 @@ pub fn load_utf8(path: &Path) -> Result<Document, IoError> {
 }
 
 pub fn load_lex(path: &Path) -> Result<Document, IoError> {
+    load_lex_as(path, None)
+}
+
+/// Load a `.lex` file in the given encoding; `None` = detect it.
+pub fn load_lex_as(path: &Path, encoding: Option<LexEncoding>) -> Result<Document, IoError> {
     let bytes = fs::read(path)?;
-    let mut doc = load_lex_bytes(&bytes);
+    let encoding = encoding.unwrap_or_else(|| detect_lex_encoding(&bytes));
+    let mut doc = decode_lex(&bytes, encoding);
     doc.path = Some(path.to_path_buf());
     doc.dirty = false;
     doc.syntax_enabled = false;
+    doc.disk_stamp = Some(stable_hash(&bytes));
     Ok(doc)
 }
 
-pub fn save_utf8(doc: &Document, path: &Path) -> Result<(), IoError> {
-    write_atomic(path, doc.rope.to_string().as_bytes())?;
-    Ok(())
+/// [`load_path`] with an explicit encoding for `.lex` files (ignored for others).
+pub fn load_path_as(path: &Path, encoding: Option<LexEncoding>) -> Result<Document, IoError> {
+    match detect_kind(path) {
+        FileKind::Utf8 => load_utf8(path),
+        FileKind::Lex => load_lex_as(path, encoding),
+    }
 }
 
-pub fn save_path(doc: &Document, path: &Path) -> Result<(), IoError> {
+/// Hash of the file's current bytes; `None` when it cannot be read.
+pub fn file_stamp(path: &Path) -> Option<u64> {
+    fs::read(path).ok().map(|bytes| stable_hash(&bytes))
+}
+
+/// Has the file behind this buffer been written by someone else since load / save?
+/// A deleted file does not count: saving simply creates it again.
+pub fn changed_on_disk(doc: &Document, path: &Path) -> bool {
+    file_stamp(path).is_some_and(|now| doc.disk_stamp != Some(now))
+}
+
+/// The bytes that saving `doc` to `path` would write.
+pub fn encode_for(doc: &Document, path: &Path) -> Result<Vec<u8>, IoError> {
     match detect_kind(path) {
-        FileKind::Utf8 => save_utf8(doc, path),
-        FileKind::Lex => {
-            let bytes = encode_lex(doc, LexEncoding::Cp866)?;
-            write_atomic(path, &bytes)?;
-            Ok(())
+        FileKind::Utf8 => Ok(doc.rope.to_string().into_bytes()),
+        FileKind::Lex => encode_lex(doc, doc.lex_encoding),
+    }
+}
+
+/// Write the buffer to `path`. `.lex` files use `doc.lex_encoding`; when
+/// formatting would be lost, the previous file is kept next to it as `*.bak`.
+pub fn save_path(doc: &Document, path: &Path) -> Result<(), IoError> {
+    let bytes = encode_for(doc, path)?;
+    if doc.unknown_commands > 0 && detect_kind(path) == FileKind::Lex {
+        let mut backup = path.as_os_str().to_owned();
+        backup.push(".bak");
+        let backup = std::path::PathBuf::from(backup);
+        if !backup.exists() && path.is_file() {
+            fs::copy(path, backup)?;
         }
     }
+    write_atomic(path, &bytes)?;
+    Ok(())
 }
 
 /// Map path → language id from **extension / known filename only**.

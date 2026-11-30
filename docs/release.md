@@ -1,4 +1,4 @@
-# Release readiness (0.1.1)
+# Release readiness (0.2.0)
 
 ## Verdict: **early beta / dogfood** — not yet for irreplaceable documents without backups
 
@@ -50,7 +50,7 @@ After upload the workflow:
 2. Commit + push `main`
 3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`; the public half of the signing key lives in `scripts/release-ci.pub` and in `TRUSTED_KEYS` (`crates/lexn/src/update.rs`), the workflow refuses to publish otherwise
    Never move a tag that was already released: the update center keeps releases immutable
-4. Tag `v0.1.1` (or next semver) and push the tag
+4. Tag `vX.Y.Z` (matching `Cargo.toml`) and push the tag; never move a released tag
 5. Wait for Release workflow; verify GH assets (portable + `.deb`/`.rpm`/`.pkg`/`.msi`), crates.io, `brew upgrade lexn`
 
 ### Install

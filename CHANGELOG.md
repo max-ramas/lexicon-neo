@@ -7,9 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-11-30
+
 ### Added
 - `lexn --check-update`: asks the RMS update center for a newer release and verifies its signature (never runs on its own; `LEXN_NO_UPDATE_CHECK=1` disables it)
-
 - `.lex` encoding choice: on Save as, reopen / convert (`Ctrl+K N`), `--encoding`
 - Crash recovery of unsaved buffers; terminal restored after a panic; SIGHUP / SIGTERM handled
 - Confirmation before overwriting files changed outside lexn, on Save as, copy / move, and project replace

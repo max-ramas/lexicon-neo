@@ -21,6 +21,12 @@ cargo generate-lockfile
 echo "==> Verifying flattened package builds..."
 cargo build --release -q
 
+if [ "${DRY_RUN:-}" = "1" ]; then
+  echo "==> Dry run: packaging lexicon-neo without publishing..."
+  cargo publish --locked --allow-dirty --dry-run
+  exit 0
+fi
+
 echo "==> Publishing lexicon-neo only..."
 set +e
 output="$(cargo publish --locked --allow-dirty 2>&1)"

@@ -37,3 +37,15 @@ jobs:
       - run: cargo install --locked cargo-audit@0.23.0
       - run: cargo audit
 
+  # The crates.io package is generated from the workspace: check it before a tag does.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - run: bash scripts/publish-workspace-crates.sh
+        env:
+          DRY_RUN: "1"
+

@@ -16,7 +16,7 @@
 ![CI](https://github.com/max-ramas/lexicon-neo/actions/workflows/ci.yml/badge.svg)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows*-lightgrey)](#install)
 
-[Why](#why) • [Features](#features) • [Quick start](#quick-start) • [Keys](#keys) • [Install](#install) • [Docs](#docs) • [License](#license)
+[Why](#why) • [Compare](#compare) • [Features](#features) • [Quick start](#quick-start) • [Keys](#keys) • [Install](#install) • [Docs](#docs) • [License](#license)
 
 \*Windows is best-effort (TTY reclaim / PowerShell clipboard).
 
@@ -37,6 +37,39 @@
 Lexicon and FAR taught a generation of editors how a dense TUI can still feel fast: Lotus menus, layered F-keys, dual panels, a pocket clipboard, linear and rectangular blocks. **lexn** keeps that muscle memory and ships a Rust stack — rope buffer, atomic saves, themes, git gutter, project fuzzy find, Markdown view, and a modern/classic keymap switch — without turning into a DOS word processor.
 
 **Status:** early beta / dogfood (`0.1.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
+
+## Compare
+
+Where **lexn** sits next to common terminal editors (built-in only — plugins marked ⚠️):
+
+| Feature | nano | micro | vim | **lexn** |
+| --- | --- | --- | --- | --- |
+| Learning curve | Low (cryptic chords) | Zero (GUI-like) | High (modes) | **Zero** (Lotus menu + F-keys) |
+| Mouse | ❌ | ✅ | ⚠️ config | ✅ (menus, FM, dialogs, select) |
+| Dual-pane file manager | ❌ | ❌ | ❌ | ✅ FAR-style |
+| File ops (cp / mv / rm / mkdir) | ❌ | ❌ | ⚠️ shell | ✅ F5–F8 |
+| Attributes (chmod) | ❌ | ❌ | ❌ | ✅ Ctrl+A |
+| Quick Look + folder size (Space) | ❌ | ❌ | ❌ | ✅ |
+| Multi-document (≤10 windows) | ❌ | ⚠️ tabs | ⚠️ buffers | ✅ Alt+1…9 / Window menu |
+| Native chords (Ctrl+C/V/Z/S) | ❌ | ✅ | ⚠️ remap | ✅ (+ Select all) |
+| Dual keymap (modern / classic) | ❌ | ❌ | ❌ | ✅ live switch |
+| Soft wrap | ⚠️ | ✅ | ⚠️ | ✅ paragraph gutter |
+| Syntax highlighting | ⚠️ basic regex | ✅ | ✅ | ✅ tree-sitter |
+| Git gutter + Diff vs HEAD | ❌ | ⚠️ plugin | ⚠️ plugin | ✅ built-in |
+| Embedded subshell (Ctrl+O) | ❌ | ❌ | ⚠️ `:terminal` | ✅ FAR/MC toggle |
+| Rectangular blocks | ❌ | ❌ | ✅ modal | ✅ modeless |
+| Multi-cursor | ❌ | ❌ | ⚠️ plugin | ✅ grouped undo |
+| Pocket clipboard | ❌ | ❌ | ⚠️ registers | ✅ |
+| OSC 52 (SSH clipboard) | ❌ | ❌ | ⚠️ plugin | ✅ (+ OS clipboard) |
+| Box-draw / table join | ❌ | ❌ | ❌ | ✅ auto-join |
+| Markdown view | ❌ | ❌ | ⚠️ plugin | ✅ |
+| Project grep / replace | ❌ | ❌ | ⚠️ plugin | ✅ |
+| `[[wikilink]]` / wiki panel | ❌ | ❌ | ⚠️ plugin | ✅ |
+| Session restore | ❌ | ⚠️ | ⚠️ | ✅ buffers, views, theme |
+| `.lex` (CP866 / UTF-8) | ❌ | ❌ | ❌ | ✅ |
+| Themes | ❌ | ✅ | ✅ | ✅ 7 built-ins + editor |
+| Deploy deps | system libs | one binary | runtime files | **0** (static binary) |
+| Binary size (approx.) | ~100 KiB | ~10 MiB | ~3 MiB | ~16.5 MiB |
 
 ## Features
 

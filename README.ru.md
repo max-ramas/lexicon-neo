@@ -33,6 +33,18 @@
 
 ---
 
+## Скриншоты
+
+<p align="center">
+  <img src="docs/media/lexn-demo.gif" alt="lexn demo" width="900">
+</p>
+
+| | |
+| --- | --- |
+| ![Редактор: подсветка синтаксиса и метки git](docs/media/editor.png)<br><sub>Редактор: подсветка синтаксиса и метки git</sub> | ![Просмотр Markdown](docs/media/markdown.png)<br><sub>Просмотр Markdown</sub> |
+| ![Файл-менеджер и быстрый просмотр](docs/media/files.png)<br><sub>Файл-менеджер и быстрый просмотр</sub> | ![Выбор темы](docs/media/themes.png)<br><sub>Выбор темы</sub> |
+| ![Меню в стиле Lotus](docs/media/menu.png)<br><sub>Меню в стиле Lotus</sub> |  |
+
 ## Зачем
 
 TUI, который ведёт себя как небольшой десктопный комплект: меню Lotus, слои F-клавиш, двухпанельный FM, мультиокна, карман, Markdown-вид, темы и раскладки modern/classic — не покидая терминал.

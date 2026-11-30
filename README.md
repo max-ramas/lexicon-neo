@@ -33,6 +33,18 @@ Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/media/lexn-demo.gif" alt="lexn demo" width="900">
+</p>
+
+| | |
+| --- | --- |
+| ![Editor with syntax highlighting and git markers](docs/media/editor.png)<br><sub>Editor with syntax highlighting and git markers</sub> | ![Markdown preview](docs/media/markdown.png)<br><sub>Markdown preview</sub> |
+| ![File manager with Quick Look](docs/media/files.png)<br><sub>File manager with Quick Look</sub> | ![Theme picker](docs/media/themes.png)<br><sub>Theme picker</sub> |
+| ![Lotus menu](docs/media/menu.png)<br><sub>Lotus menu</sub> |  |
+
 ## Why
 
 You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers, dual-pane file manager, multi-window buffers, pocket clipboard, Markdown view, themes, and a modern/classic keymap — without leaving the terminal.

@@ -9,6 +9,6 @@ Fixes ship in the newest release only (the project is in early beta).
 
 - The editor opens no network connections; `lexn --check-update` is the only exception.
 - Release manifests are signed (minisign); the trusted keys are listed in `crates/lexn/src/update.rs`.
-- macOS and Windows installers are not code-signed yet.
+- The macOS binary and `.pkg` are signed (Developer ID) and notarized; Windows files are not code-signed.
 - Unsaved buffers are copied to `~/.config/lexn/recovery/` (owner-only) until saved or discarded.
 - Ctrl+O starts your shell; text copied to the clipboard may also be sent to the terminal (OSC 52).

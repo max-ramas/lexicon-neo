@@ -39,7 +39,7 @@ Tag `v*` → `.github/workflows/release.yml`:
 | `lexn_<ver>_x86_64-pc-windows-msvc.zip` / `.msi` | Windows x64 |
 | `release.json` + `.minisig` | RMS update center (product `lexn`) |
 
-Same shape as Memory: portable archives **plus** native installers (`.deb`/`.rpm`/`.pkg`/`.msi`). `.pkg` is signed+notarized when Apple secrets are present.
+Same shape as Memory: portable archives **plus** native installers (`.deb`/`.rpm`/`.pkg`/`.msi`). The macOS binary and `.pkg` are signed and notarized; the workflow fails when the Apple secrets are missing.
 
 After upload the workflow:
 1. Notifies `max-ramas/homebrew-tap` (`formula=lexn`)
@@ -48,7 +48,7 @@ After upload the workflow:
 ### Suggested release steps
 1. Bump `workspace.package.version` if needed; sync CHANGELOG
 2. Commit + push `main`
-3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`; the public half of the signing key lives in `scripts/release-ci.pub` and in `TRUSTED_KEYS` (`crates/lexn/src/update.rs`), the workflow refuses to publish otherwise
+3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`, `MACOS_SIGNING_P12_BASE64` / `_PASSWORD`, `MACOS_INSTALLER_P12_BASE64` / `_PASSWORD`, `APPLE_ID`, `APPLE_APP_PASSWORD`, `APPLE_TEAM_ID`; the public half of the signing key lives in `scripts/release-ci.pub` and in `TRUSTED_KEYS` (`crates/lexn/src/update.rs`), the workflow refuses to publish otherwise
    Never move a tag that was already released: the update center keeps releases immutable
 4. Tag `vX.Y.Z` (matching `Cargo.toml`) and push the tag; never move a released tag
 5. Wait for Release workflow; verify GH assets (portable + `.deb`/`.rpm`/`.pkg`/`.msi`), crates.io, `brew upgrade lexn`

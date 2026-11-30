@@ -23,6 +23,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Sessions are stored in `~/.config/lexn/sessions/`, no longer in `<project>/.lexn/`
 - Toggle execute bit moved to `Ctrl+K I` (`Ctrl+K X` was already "pocket cut")
 - Release workflow: pinned actions and tools, `--locked` builds, dependency audit, signed manifest only for complete builds
+- The macOS binary and `.pkg` are signed with a Developer ID and notarized
 
 ### Fixed
 - `.lex`: no `&#NNNN;` text on save; literal 0xFF read correctly; a `.bak` is kept when unknown commands would be lost

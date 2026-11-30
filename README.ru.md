@@ -152,7 +152,7 @@ Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — �
 
 ### Обновление, откат и подписи
 
-`lexn --check-update` сообщает, вышла ли новая версия; обновляйтесь тем же способом, каким ставили. Откат — установка прошлой версии (`cargo install lexicon-neo --version X.Y.Z --locked` или старый файл из [Releases](https://github.com/max-ramas/lexicon-neo/releases)). Установщики macOS `.pkg` и Windows **пока не подписаны**, система об этом предупредит.
+`lexn --check-update` сообщает, вышла ли новая версия; обновляйтесь тем же способом, каким ставили. Откат — установка прошлой версии (`cargo install lexicon-neo --version X.Y.Z --locked` или старый файл из [Releases](https://github.com/max-ramas/lexicon-neo/releases)). Программа и `.pkg` для macOS подписаны Developer ID и нотаризованы Apple. Файлы для Windows **не подписаны**, система об этом предупредит.
 
 ## Ваши данные
 

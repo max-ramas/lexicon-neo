@@ -193,7 +193,7 @@ Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows â€
 
 ### Upgrading, rollback and signatures
 
-`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). The macOS `.pkg` and Windows installers are **not code-signed yet**, so the system will warn about them.
+`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). The macOS binary and `.pkg` are signed with a Developer ID and notarized by Apple. Windows files are **not code-signed**, so the system will warn about them.
 
 ## Your data
 

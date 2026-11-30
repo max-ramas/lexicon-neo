@@ -18,7 +18,8 @@ Show
 
 Type "lexn src/main.rs"
 Enter
-Sleep 2500ms
+# The first start on a cold runner can be slow.
+Sleep 5s
 Screenshot docs/media/editor.png
 
 Ctrl+Q

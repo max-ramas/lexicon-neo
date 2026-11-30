@@ -22,3 +22,6 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Show resolved lockfile (temporary)
+        if: runner.os == 'Linux'
+        run: git diff --no-color Cargo.lock

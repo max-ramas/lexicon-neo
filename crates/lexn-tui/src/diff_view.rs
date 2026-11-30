@@ -1,7 +1,6 @@
 //! Side-by-side / unified diff overlay (current buffer vs git HEAD).
 
 use std::path::Path;
-use std::process::Command;
 
 use lexn_highlight::{Theme, ThemeToken};
 use lexn_i18n::Catalog;
@@ -81,7 +80,7 @@ fn git_head_blob(path: &Path) -> Option<String> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let name = path.file_name()?.to_str()?;
     // Prefer path relative to repo root when possible.
-    let rel = Command::new("git")
+    let rel = crate::gitgutter::git_command()
         .args(["ls-files", "--full-name", "--", name])
         .current_dir(parent)
         .output()
@@ -96,7 +95,7 @@ fn git_head_blob(path: &Path) -> Option<String> {
     } else {
         name.to_string()
     };
-    let out = Command::new("git")
+    let out = crate::gitgutter::git_command()
         .args(["show", &format!("HEAD:{rel_path}")])
         .current_dir(parent)
         .output()

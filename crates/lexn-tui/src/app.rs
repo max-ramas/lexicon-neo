@@ -644,8 +644,7 @@ impl App {
             new_doc.syntax_enabled = syntax;
             new_doc.view_md_render = view_md;
             new_doc.view_hex = view_hex;
-            let max = new_doc.len_bytes();
-            new_doc.cursor.byte = cursor_byte.min(max);
+            new_doc.cursor.byte = new_doc.snap_byte(cursor_byte);
             self.docs[i] = new_doc;
             reloaded += 1;
         }
@@ -998,12 +997,17 @@ impl App {
             return;
         }
         // Open buffers: replace in memory (never clobber dirty unsaved text via reload).
-        let open_paths: Vec<PathBuf> = self.docs.iter().filter_map(|d| d.path.clone()).collect();
+        let hit_paths = self.grep.unique_hit_paths();
+        // Hit paths that are open, however the buffer's path is spelled.
+        let open_paths: Vec<PathBuf> = hit_paths
+            .iter()
+            .filter(|hit| self.buffer_for(hit).is_some())
+            .cloned()
+            .collect();
         let mut files = 0usize;
         let mut total = 0usize;
-        let hit_paths = self.grep.unique_hit_paths();
-        for path in &hit_paths {
-            let Some(idx) = self.docs.iter().position(|d| d.path.as_ref() == Some(path)) else {
+        for path in &open_paths {
+            let Some(idx) = self.buffer_for(path) else {
                 continue;
             };
             let n = self.docs[idx].replace_all_ci(&q, &repl);
@@ -1830,13 +1834,18 @@ impl App {
         self.status_message = self.catalog.t("explorer.startup").into();
     }
 
+    /// Index of the open buffer that holds the file at `path`.
+    fn buffer_for(&self, path: &std::path::Path) -> Option<usize> {
+        self.docs.iter().position(|d| {
+            d.path
+                .as_deref()
+                .is_some_and(|open| fs_ops::same_file(open, path))
+        })
+    }
+
     fn open_path(&mut self, path: PathBuf) {
         // Reuse existing tab if already open.
-        if let Some(idx) = self
-            .docs
-            .iter()
-            .position(|d| d.path.as_ref() == Some(&path))
-        {
+        if let Some(idx) = self.buffer_for(&path) {
             self.active = idx;
             self.rebind_highlighter();
             self.git.refresh(&path);
@@ -2569,7 +2578,7 @@ impl App {
                 continue;
             }
             if let Ok(mut doc) = lio::load_path(&f.path) {
-                doc.cursor.byte = f.cursor_byte.min(doc.len_bytes());
+                doc.cursor.byte = doc.snap_byte(f.cursor_byte);
                 doc.view_md_render = f.md_render;
                 doc.view_hex = f.hex && !f.md_render;
                 doc.view_scroll_y = f.scroll_y;

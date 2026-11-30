@@ -1,7 +1,7 @@
 //! Startup document loading — TTY / files / stdin pipe.
 
 use std::io::{self, IsTerminal, Read};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use lexn_core::Document;
 use lexn_io as lio;
@@ -35,7 +35,7 @@ pub fn load_startup_docs(files: &[PathBuf]) -> anyhow::Result<StartupDocs> {
         let mut docs = Vec::new();
         let room = lexn_core::MAX_OPEN_DOCS.saturating_sub(usize::from(piped_text.is_some()));
         for p in files.iter().take(room) {
-            docs.push(lio::load_path(p)?);
+            docs.push(open_or_new(p)?);
         }
         docs
     };
@@ -50,6 +50,21 @@ pub fn load_startup_docs(files: &[PathBuf]) -> anyhow::Result<StartupDocs> {
         docs,
         from_stdin_pipe: piped,
     })
+}
+
+/// Load a file argument; a path that does not exist yet becomes an empty buffer
+/// that is created on the first save.
+fn open_or_new(path: &Path) -> Result<Document, lio::IoError> {
+    match lio::load_path(path) {
+        Err(lio::IoError::Io(e)) if e.kind() == io::ErrorKind::NotFound => {
+            let mut doc = Document::new();
+            doc.path = Some(path.to_path_buf());
+            lio::apply_language_from_path(&mut doc, path);
+            doc.syntax_enabled = !doc.language.is_empty();
+            Ok(doc)
+        }
+        other => other,
+    }
 }
 
 /// Pure assembly for tests: optional stdin body + already-loaded file docs.
@@ -87,6 +102,17 @@ mod tests {
         assert_eq!(docs[0].rope.to_string(), "log line\n");
         assert!(docs[0].path.is_none());
         assert!(docs[0].dirty);
+    }
+
+    #[test]
+    fn missing_file_argument_is_a_new_buffer() {
+        let path = std::env::temp_dir().join(format!("lexn-missing-{}.rs", std::process::id()));
+        let doc = open_or_new(&path).unwrap();
+        assert!(doc.is_empty());
+        assert!(!doc.dirty);
+        assert_eq!(doc.path.as_deref(), Some(path.as_path()));
+        assert_eq!(doc.language, "rust");
+        assert!(!path.exists());
     }
 
     #[test]

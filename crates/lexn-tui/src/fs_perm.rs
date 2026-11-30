@@ -135,7 +135,9 @@ pub fn describe_lio(catalog: &Catalog, err: &IoError, path: Option<&Path>) -> St
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::fs;
+    #[cfg(unix)]
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]

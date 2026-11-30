@@ -18,10 +18,16 @@ pub fn resolve_dest(src: &Path, dst: &Path) -> PathBuf {
 
 /// Copy a file or directory tree to `dst` (final path, not necessarily a dir).
 pub fn copy_path(src: &Path, dst: &Path) -> io::Result<()> {
-    if src == dst {
+    if same_file(src, dst) {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "same path"));
     }
     if src.is_dir() {
+        if is_inside(dst, src) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "cannot copy a directory into itself",
+            ));
+        }
         copy_dir_recursive(src, dst)
     } else {
         if let Some(parent) = dst.parent() {
@@ -30,6 +36,37 @@ pub fn copy_path(src: &Path, dst: &Path) -> io::Result<()> {
         fs::copy(src, dst)?;
         Ok(())
     }
+}
+
+/// Do both paths name the same existing file? (`a` vs `./a`, links, letter case.)
+pub fn same_file(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        matches!(
+            (fs::metadata(a), fs::metadata(b)),
+            (Ok(x), Ok(y)) if x.dev() == y.dev() && x.ino() == y.ino()
+        )
+    }
+    #[cfg(not(unix))]
+    {
+        matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+    }
+}
+
+/// Is `dst` (which may not exist yet) located within the directory `dir`?
+fn is_inside(dst: &Path, dir: &Path) -> bool {
+    let Ok(dir) = fs::canonicalize(dir) else {
+        return false;
+    };
+    let absolute = std::path::absolute(dst).unwrap_or_else(|_| dst.to_path_buf());
+    absolute
+        .ancestors()
+        .find_map(|a| fs::canonicalize(a).ok())
+        .is_some_and(|existing| existing.starts_with(&dir))
 }
 
 fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
@@ -41,13 +78,24 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         if ft.is_dir() {
             copy_dir_recursive(&entry.path(), &to)?;
         } else if ft.is_symlink() {
-            // Best-effort: copy link target bytes as a regular file when possible.
-            let _ = fs::copy(entry.path(), &to);
+            copy_symlink(&entry.path(), &to)?;
         } else {
             fs::copy(entry.path(), &to)?;
         }
     }
     Ok(())
+}
+
+/// Recreate a symlink as a symlink. An existing destination is not replaced.
+#[cfg(unix)]
+fn copy_symlink(src: &Path, dst: &Path) -> io::Result<()> {
+    std::os::unix::fs::symlink(fs::read_link(src)?, dst)
+}
+
+/// Creating links needs extra rights on Windows: copy the target, report failures.
+#[cfg(not(unix))]
+fn copy_symlink(src: &Path, dst: &Path) -> io::Result<()> {
+    fs::copy(src, dst).map(|_| ())
 }
 
 /// Rename or move `src` to `dst` (final path).
@@ -61,7 +109,12 @@ pub fn move_path(src: &Path, dst: &Path) -> io::Result<()> {
     match fs::rename(src, dst) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {
-            copy_path(src, dst)?;
+            // The source is removed only after every entry was copied.
+            if fs::symlink_metadata(src)?.file_type().is_symlink() {
+                copy_symlink(src, dst)?;
+            } else {
+                copy_path(src, dst)?;
+            }
             remove_path(src)
         }
         Err(e) => Err(e),
@@ -146,6 +199,27 @@ mod tests {
             resolve_dest(&file, &root.join("other.txt")),
             root.join("other.txt")
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn copy_onto_itself_keeps_content() {
+        let root = tmp_dir();
+        let a = root.join("a.txt");
+        fs::write(&a, b"keep").unwrap();
+        assert!(copy_path(&a, &root.join(".").join("a.txt")).is_err());
+        assert_eq!(fs::read(&a).unwrap(), b"keep");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn copy_directory_into_itself_is_refused() {
+        let root = tmp_dir();
+        let dir = root.join("d");
+        mkdir_path(&dir).unwrap();
+        fs::write(dir.join("f"), b"x").unwrap();
+        assert!(copy_path(&dir, &dir.join("sub").join("copy")).is_err());
+        assert!(!dir.join("sub").exists());
         let _ = fs::remove_dir_all(&root);
     }
 }

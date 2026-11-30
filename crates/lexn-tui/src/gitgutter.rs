@@ -52,12 +52,20 @@ impl GitGutter {
     }
 }
 
+/// `git` for read-only queries. Opening a file must not execute programs named in
+/// the surrounding repository's config (`core.fsmonitor`, external diff, textconv).
+pub(crate) fn git_command() -> Command {
+    let mut cmd = Command::new("git");
+    cmd.args(["-c", "core.fsmonitor=false"]);
+    cmd
+}
+
 fn compute_marks(path: &Path) -> Option<HashMap<usize, GitMark>> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let file_name = path.file_name()?.to_str()?;
 
     // Untracked / outside repo → no marks.
-    let status = Command::new("git")
+    let status = git_command()
         .args(["rev-parse", "--is-inside-work-tree"])
         .current_dir(parent)
         .output()
@@ -66,8 +74,16 @@ fn compute_marks(path: &Path) -> Option<HashMap<usize, GitMark>> {
         return None;
     }
 
-    let output = Command::new("git")
-        .args(["diff", "--no-color", "-U0", "--", file_name])
+    let output = git_command()
+        .args([
+            "diff",
+            "--no-color",
+            "--no-ext-diff",
+            "--no-textconv",
+            "-U0",
+            "--",
+            file_name,
+        ])
         .current_dir(parent)
         .output()
         .ok()?;

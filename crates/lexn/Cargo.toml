@@ -21,6 +21,10 @@ pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.t
 bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.zip"
+pkg-fmt = "zip"
+
 # Native Linux packages (cargo-deb / cargo-generate-rpm). Binary path assumes
 # release CI copies the built binary to target/release/lexn before packaging.
 [package.metadata.deb]
@@ -60,6 +64,14 @@ lexn-i18n = { workspace = true }
 lexn-io = { workspace = true }
 lexn-tui = { workspace = true }
 ratatui = { workspace = true }
+minisign-verify = { workspace = true }
+semver = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ureq = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[dev-dependencies]
+minisign = { workspace = true }

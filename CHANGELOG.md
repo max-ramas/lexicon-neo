@@ -7,6 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- `lexn --check-update`: asks the RMS update center for a newer release and verifies its signature (never runs on its own; `LEXN_NO_UPDATE_CHECK=1` disables it)
+
+### Fixed
+- Saving keeps file permissions and symlinks, and never removes the original before the new content is in place
+- File manager: copying a file onto itself no longer empties it; copying a folder into itself is refused; symlinks stay symlinks and failures are reported
+- `lexn newfile.md` opens an empty buffer instead of failing
+- Find next works with non-ASCII matches; restoring a cursor never lands inside a character
+- Project replace treats relative and absolute paths of one file as the same open buffer
+- `cargo binstall` on Windows downloads the `.zip`
+
+### Security
+- Git markers and diff no longer run programs configured by the repository (`core.fsmonitor`, external diff, textconv)
+- The temporary shell directory for Ctrl+O is owner-only and never reused
+
 ## [0.1.1] — 2026-11-30
 
 ### Added

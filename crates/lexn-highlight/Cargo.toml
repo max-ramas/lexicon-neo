@@ -1,5 +1,5 @@
 [package]
-name = "lexicon-neo-highlight"
+name = "lexn-highlight"
 description = "Syntax highlighting backends and themes for Lexicon Neo (lexn)"
 version.workspace = true
 edition.workspace = true
@@ -8,13 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-readme = "../../README.md"
-keywords = ["syntax", "tree-sitter", "theme"]
-categories = ["text-editors"]
-
-[lib]
-name = "lexn_highlight"
-path = "src/lib.rs"
+publish = false
 
 [features]
 default = ["tree-sitter"]
@@ -43,8 +37,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 syntect = { version = "5", optional = true }
-
-# tree-sitter stack (optional via feature)
 tree-sitter = { version = "0.25", optional = true }
 tree-sitter-rust = { version = "0.24", optional = true }
 tree-sitter-python = { version = "0.23", optional = true }

@@ -435,30 +435,30 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "lexicon-neo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
  "crossterm",
- "lexicon-neo-core",
- "lexicon-neo-highlight",
- "lexicon-neo-i18n",
- "lexicon-neo-io",
- "lexicon-neo-tui",
+ "lexn-core",
+ "lexn-highlight",
+ "lexn-i18n",
+ "lexn-io",
+ "lexn-tui",
  "libc",
  "ratatui",
 ]
 
 [[package]]
-name = "lexicon-neo-core"
-version = "0.1.0"
+name = "lexn-core"
+version = "0.1.1"
 dependencies = [
  "ropey",
 ]
 
 [[package]]
-name = "lexicon-neo-highlight"
-version = "0.1.0"
+name = "lexn-highlight"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -482,27 +482,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "lexicon-neo-i18n"
-version = "0.1.0"
+name = "lexn-i18n"
+version = "0.1.1"
 
 [[package]]
-name = "lexicon-neo-io"
-version = "0.1.0"
+name = "lexn-io"
+version = "0.1.1"
 dependencies = [
  "encoding_rs",
- "lexicon-neo-core",
+ "lexn-core",
  "thiserror",
 ]
 
 [[package]]
-name = "lexicon-neo-tui"
-version = "0.1.0"
+name = "lexn-tui"
+version = "0.1.1"
 dependencies = [
  "crossterm",
- "lexicon-neo-core",
- "lexicon-neo-highlight",
- "lexicon-neo-i18n",
- "lexicon-neo-io",
+ "lexn-core",
+ "lexn-highlight",
+ "lexn-i18n",
+ "lexn-io",
  "pulldown-cmark",
  "ratatui",
  "serde",

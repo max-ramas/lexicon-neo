@@ -12,7 +12,7 @@ Modern Rust editor with **classic Lexicon UX** (Lotus menus, F-keys, multi-windo
 
 ## Binary / crates
 
-`lexicon-neo` (bin `lexn`) · `lexicon-neo-core` · `lexicon-neo-tui` · `lexicon-neo-highlight` · `lexicon-neo-io` · `lexicon-neo-i18n`
+crates.io: `lexicon-neo` only (bin `lexn`). Workspace: `lexn-core` · `lexn-tui` · `lexn-highlight` · `lexn-io` · `lexn-i18n` (`publish = false`)
 
 ## Themes
 

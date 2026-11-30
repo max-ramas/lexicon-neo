@@ -21,6 +21,29 @@ pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.t
 bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
+# Native Linux packages (cargo-deb / cargo-generate-rpm). Binary path assumes
+# release CI copies the built binary to target/release/lexn before packaging.
+[package.metadata.deb]
+name = "lexn"
+maintainer = "Maksim Ramzaev <max@rms-ds.com>"
+copyright = "2026 Maksim Ramzaev / RMS Digital Services"
+license-file = ["../../LICENSE", "0"]
+section = "editors"
+priority = "optional"
+extended-description = """\
+Lexicon Neo (lexn) — a desktop-style text editor and file manager for the terminal."""
+assets = [
+    ["target/release/lexn", "usr/bin/", "755"],
+]
+
+[package.metadata.generate-rpm]
+# Paths are relative to this package dir (crates/lexn), not the workspace root.
+# Package directory is `crates/lexn` while crates.io name is `lexicon-neo`.
+name = "lexn"
+assets = [
+    { source = "../../target/release/lexn", dest = "/usr/bin/lexn", mode = "755" },
+]
+
 [features]
 default = ["tree-sitter"]
 tree-sitter = ["lexn-highlight/tree-sitter"]

@@ -1,42 +1,38 @@
 #!/usr/bin/env bash
-# Publish workspace crates to crates.io in dependency order.
-# Package names are lexicon-neo-*; dep aliases keep `use lexn_*` in source.
+# Publish ONLY lexicon-neo to crates.io (Memory-style flatten).
+#
+# Workspace members stay path-only with publish = false.
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
-
-ORDER=(
-  lexicon-neo-i18n
-  lexicon-neo-core
-  lexicon-neo-highlight
-  lexicon-neo-io
-  lexicon-neo-tui
-  lexicon-neo
-)
-
-publish_one() {
-  local crate="$1"
-  echo "==> Publishing ${crate}..."
-  set +e
-  output="$(cargo publish -p "${crate}" --locked 2>&1)"
-  status=$?
-  set -e
-  printf '%s\n' "${output}"
-  if [ "${status}" -eq 0 ]; then
-    echo "==> ${crate} published."
-    return 0
-  fi
-  if printf '%s\n' "${output}" | grep -q 'already exists on crates.io'; then
-    echo "==> ${crate} already on crates.io; continuing."
-    return 0
-  fi
-  return "${status}"
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/lexicon-neo-publish.XXXXXX")"
+cleanup() {
+  rm -rf "${STAGE}"
 }
+trap cleanup EXIT
 
-for crate in "${ORDER[@]}"; do
-  publish_one "${crate}"
-  # crates.io index needs a moment before dependents resolve the new version
-  sleep 8
-done
+echo "==> Flattening workspace into single-package staging tree..."
+python3 "${ROOT}/scripts/flatten-for-crates-io.py" "${ROOT}" "${STAGE}"
 
-echo "==> All workspace crates published (or already present)."
+cd "${STAGE}"
+echo "==> Generating Cargo.lock for staging tree..."
+cargo generate-lockfile
+
+echo "==> Verifying flattened package builds..."
+cargo build --release -q
+
+echo "==> Publishing lexicon-neo only..."
+set +e
+output="$(cargo publish --locked --allow-dirty 2>&1)"
+rc=$?
+set -e
+printf '%s\n' "${output}"
+if [ "${rc}" -eq 0 ]; then
+  echo "==> lexicon-neo published."
+  exit 0
+fi
+if printf '%s\n' "${output}" | grep -q 'already exists on crates.io'; then
+  echo "==> lexicon-neo already on crates.io; nothing to do."
+  exit 0
+fi
+exit "${rc}"

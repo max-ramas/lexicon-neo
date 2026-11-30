@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Windows installer for lexn (WiX v5, built in CI).
+     Installs lexn.exe to Program Files and appends that folder to the system PATH.
+     Build: wix build -arch x64 -d Version=0.1.1 -d BinPath=path\to\lexn.exe -o out.msi lexn.wxs
+     The UpgradeCode must never change: it is what lets a newer MSI replace an older install. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Lexicon Neo" Manufacturer="RMS" Version="$(Version)"
+           UpgradeCode="F5782B02-5B7C-47D3-AA1F-DE290332487E" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Lexicon Neo is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Lexicon Neo">
+        <Component Id="MainExecutable" Bitness="always64">
+          <File Id="LexnExe" Name="lexn.exe" Source="$(BinPath)" KeyPath="yes" />
+        </Component>
+        <Component Id="PathEntry" Guid="AC96AA63-6C75-49AA-B738-E3D24072CB69" Bitness="always64">
+          <CreateFolder />
+          <Environment Id="PathEnvironment" Name="PATH" Value="[INSTALLFOLDER]" Part="last"
+                       Action="set" System="yes" Permanent="no" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="Lexicon Neo" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="PathEntry" />
+    </Feature>
+  </Package>
+</Wix>

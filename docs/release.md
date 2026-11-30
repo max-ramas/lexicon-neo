@@ -1,4 +1,4 @@
-# Release readiness (0.1.0)
+# Release readiness (0.1.1)
 
 ## Verdict: **early beta / dogfood** — not yet for irreplaceable documents without backups
 
@@ -31,24 +31,26 @@ Tag `v*` → `.github/workflows/release.yml`:
 
 | Asset | Target |
 | --- | --- |
-| `lexn_<ver>_x86_64-unknown-linux-gnu.tar.gz` | Linux x86_64 |
-| `lexn_<ver>_aarch64-unknown-linux-gnu.tar.gz` | Linux aarch64 |
-| `lexn_<ver>_aarch64-apple-darwin.tar.gz` | macOS Apple Silicon |
-| `lexn_<ver>_x86_64-pc-windows-msvc.zip` | Windows x64 |
+| `lexn_<ver>_x86_64-unknown-linux-gnu.tar.gz` | Linux x86_64 portable |
+| `lexn_<ver>-1_amd64.deb` / `lexn_<ver>-1.x86_64.rpm` | Linux x86_64 packages |
+| `lexn_<ver>_aarch64-unknown-linux-gnu.tar.gz` | Linux aarch64 portable |
+| `lexn_<ver>-1_arm64.deb` / `lexn_<ver>-1.aarch64.rpm` | Linux aarch64 packages |
+| `lexn_<ver>_aarch64-apple-darwin.tar.gz` / `.pkg` | macOS Apple Silicon |
+| `lexn_<ver>_x86_64-pc-windows-msvc.zip` / `.msi` | Windows x64 |
 | `release.json` + `.minisig` | RMS update center (product `lexn`) |
 
-Archives contain a binary named `lexn` (plus LICENSE / README / CHANGELOG).
+Same shape as Memory: portable archives **plus** native installers (`.deb`/`.rpm`/`.pkg`/`.msi`). `.pkg` is signed+notarized when Apple secrets are present.
 
 After upload the workflow:
 1. Notifies `max-ramas/homebrew-tap` (`formula=lexn`)
-2. Publishes workspace crates to crates.io (`lexicon-neo-i18n` → … → `lexicon-neo`; binary remains `lexn`)
+2. Publishes **only** `lexicon-neo` to crates.io (flatten script; libs stay `publish = false`)
 
 ### Suggested release steps
 1. Bump `workspace.package.version` if needed; sync CHANGELOG
 2. Commit + push `main`
 3. Ensure repo secrets: `CARGO_REGISTRY_TOKEN`, `TAP_DISPATCH_TOKEN`, `RELEASE_SIGNING_KEY`, `RELEASE_SIGNING_KEY_PASSWORD`, `UPDATE_CENTER_DEPLOY_KEY`
-4. Tag `v0.1.0` and push the tag
-5. Wait for Release workflow; verify GH assets, crates.io, `brew upgrade lexn`
+4. Tag `v0.1.1` (or next semver) and push the tag
+5. Wait for Release workflow; verify GH assets (portable + `.deb`/`.rpm`/`.pkg`/`.msi`), crates.io, `brew upgrade lexn`
 
 ### Install
 ```bash

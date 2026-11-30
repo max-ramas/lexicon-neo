@@ -39,7 +39,7 @@ You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers
 
 The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** keeps that muscle memory on a modern Rust stack (rope buffer, atomic saves, tree-sitter, git gutter) without becoming a DOS word processor.
 
-**Status:** early beta / dogfood (`0.1.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
+**Status:** early beta / dogfood (`0.1.1`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
 
 ## Compare
 
@@ -135,14 +135,14 @@ Modern and classic chords share one Action registry — full map in [docs/keymap
 ThemeDefault → Syntax → DocumentMarkup (.lex) → Selection
 ```
 
-| Crate (crates.io) | Role |
+| Crate | Role |
 | --- | --- |
-| `lexicon-neo` | Binary package (`lexn` command) |
-| `lexicon-neo-core` | Rope, markup, pocket, undo, box-join, wikilinks/tags |
-| `lexicon-neo-tui` | Lexicon chrome, FM, grep, wiki, dialogs, soft wrap, mouse |
-| `lexicon-neo-highlight` | `Highlighter` + themes + tree-sitter (optional syntect) |
-| `lexicon-neo-io` | UTF-8, `.lex` (0xFF), `--to-md`, atomic save |
-| `lexicon-neo-i18n` | Multilingual UI strings |
+| `lexicon-neo` | **Only crates.io package** — installs the `lexn` binary |
+| `lexn-core` | Rope, markup, pocket, undo (workspace, not published) |
+| `lexn-tui` | Lexicon chrome, FM, dialogs (workspace, not published) |
+| `lexn-highlight` | Themes + tree-sitter (workspace, not published) |
+| `lexn-io` | UTF-8 / `.lex` codecs (workspace, not published) |
+| `lexn-i18n` | UI catalogs (workspace, not published) |
 
 Vision: [docs/vision.md](docs/vision.md) · deeper notes: [docs/architecture.md](docs/architecture.md).
 
@@ -176,7 +176,7 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
-Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows, attaches assets to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
+Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style) — attaches them to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 
 ## Docs
 
@@ -185,7 +185,7 @@ Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows, a
 | [CHANGELOG.md](CHANGELOG.md) | What shipped |
 | [docs/keymap.md](docs/keymap.md) | Action registry & profiles |
 | [docs/cli-ux.md](docs/cli-ux.md) | TTY vs flags |
-| [docs/release.md](docs/release.md) | 0.1.0 readiness & pipeline |
+| [docs/release.md](docs/release.md) | Release readiness & pipeline |
 | [docs/homebrew.md](docs/homebrew.md) | Tap / bottle notes |
 | [docs/vision.md](docs/vision.md) | Product focus |
 

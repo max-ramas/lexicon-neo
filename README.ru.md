@@ -39,7 +39,7 @@ TUI, который ведёт себя как небольшой десктоп
 
 Родословная UX — **Лексикон** и **FAR**: плотный, быстрый, с меню. **lexn** сохраняет эту мышечную память на современном Rust (rope, атомарное сохранение, tree-sitter, git-gutter), не превращаясь в DOS-текстовый процессор. Оригинал Лексикона — советская разработка с богатой русскоязычной аудиторией; **Neo** — универсальный инструмент (английский UI по умолчанию, русский — по желанию).
 
-**Статус:** ранний beta / dogfood (`0.1.0`). См. [docs/release.md](docs/release.md), прежде чем полагаться на единственные копии важных файлов.
+**Статус:** ранний beta / dogfood (`0.1.1`). См. [docs/release.md](docs/release.md), прежде чем полагаться на единственные копии важных файлов.
 
 ## Сравнение
 
@@ -136,7 +136,7 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
-Пайплайн: [docs/release.md](docs/release.md) · Homebrew: [docs/homebrew.md](docs/homebrew.md).
+Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс `release.json` при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
 
 ## Документация
 
@@ -145,7 +145,7 @@ lexn --version
 | [CHANGELOG.md](CHANGELOG.md) | Что вышло |
 | [docs/keymap.md](docs/keymap.md) | Action и профили |
 | [docs/cli-ux.md](docs/cli-ux.md) | TTY vs флаги |
-| [docs/release.md](docs/release.md) | Готовность 0.1.0 и пайплайн |
+| [docs/release.md](docs/release.md) | Готовность релиза и пайплайн |
 | [docs/vision.md](docs/vision.md) | Фокус продукта |
 
 ## Лицензия

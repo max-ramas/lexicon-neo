@@ -7,8 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-11-30
+
+### Added
+- Release assets match Memory: `.deb` / `.rpm` / macOS `.pkg` / Windows `.msi` alongside portable archives
+
 ### Changed
-- crates.io package names remapped to `lexicon-neo*` (binary still `lexn`) to avoid taken `lexn` / `lexn-core` placeholders
+- crates.io publishes **only** `lexicon-neo` (Memory-style flatten); workspace crates stay `publish = false`
+- Yanked mistaken multi-crate 0.1.0 uploads (`lexicon-neo-*`, `lexn-i18n`)
 
 ## [0.1.0] — 2026-11-30
 
@@ -43,5 +49,6 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### License
 - AGPL-3.0-only
 
-[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.1
 [0.1.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.0

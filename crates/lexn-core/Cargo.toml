@@ -1,5 +1,5 @@
 [package]
-name = "lexicon-neo-core"
+name = "lexn-core"
 description = "Document model, selections, pocket, and undo for Lexicon Neo (lexn)"
 version.workspace = true
 edition.workspace = true
@@ -8,13 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-readme = "../../README.md"
-keywords = ["editor", "rope", "lexicon"]
-categories = ["text-editors"]
-
-[lib]
-name = "lexn_core"
-path = "src/lib.rs"
+publish = false
 
 [dependencies]
 ropey = { workspace = true }

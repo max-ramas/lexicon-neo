@@ -109,7 +109,7 @@ cargo run -p lexicon-neo -- --help
 |---------|----------|
 | F10 / Esc | Меню Lotus (клик + колёсико по пунктам) |
 | F1 | Справка; About — версия / RMS |
-| F2 / Ctrl+E | Файловый менеджер |
+| F2 / Ctrl+E (в Markdown Ctrl+E оформляет код) | Файловый менеджер |
 | Ctrl+O | Shell (как в MC/FAR; повтор / `exit` / Ctrl+D — назад) |
 | Insert / Ctrl+T · F5–F8 | FM: метка · копирование · переименование · mkdir · удаление |
 | Space · Ctrl+F3 | Quick Look · сортировка |

@@ -113,7 +113,7 @@ Modern and classic chords share one Action registry — full map in [docs/keymap
 |-----|--------|
 | F10 / Esc | Lotus menu (click titles / items; wheel scrolls the open menu; Window lists buffers) |
 | F1 | Help (scrollable); Help → About for version / RMS |
-| F2 / Ctrl+E | File manager (tree; type to fuzzy) |
+| F2 / Ctrl+E (in Markdown, Ctrl+E formats code) | File manager (tree; type to fuzzy) |
 | Ctrl+O | Toggle shell (MC/FAR; Ctrl+O again / `exit` / Ctrl+D to return) |
 | Insert / Ctrl+T · F5–F8 | FM: mark · copy · ren/mov · mkdir · delete (Ctrl+A = chmod) |
 | Space · Ctrl+F3 · ↑↓ in QL | FM: Quick Look (dir size) · cycle sort · preview scroll (⌥/⌃↑↓ page) |

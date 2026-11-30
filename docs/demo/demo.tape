@@ -7,6 +7,8 @@ Set Width 1200
 Set Height 720
 Set Padding 12
 Set TypingSpeed 60ms
+# Classic VGA palette, so that "lexicon-blue" is blue.
+Set Theme { "name": "vga", "black": "#000000", "red": "#aa0000", "green": "#00aa00", "yellow": "#aa5500", "blue": "#0000aa", "magenta": "#aa00aa", "cyan": "#00aaaa", "white": "#aaaaaa", "brightBlack": "#555555", "brightRed": "#ff5555", "brightGreen": "#55ff55", "brightYellow": "#ffff55", "brightBlue": "#5555ff", "brightMagenta": "#ff55ff", "brightCyan": "#55ffff", "brightWhite": "#ffffff", "background": "#101010", "foreground": "#d0d0d0", "selection": "#444444", "cursor": "#ffffff" }
 
 Hide
 Type "source docs/demo/setup.sh"
@@ -49,8 +51,15 @@ Screenshot docs/media/menu.png
 Escape
 Sleep 600ms
 
+# Quit (the buffer is unchanged), then show the file manager over a source file:
+# in Markdown buffers Ctrl+E formats code instead.
+Ctrl+Q
+Sleep 800ms
+Type "lexn src/main.rs"
+Enter
+Sleep 1500ms
 Ctrl+E
-Sleep 1200ms
+Sleep 1500ms
 Down
 Sleep 400ms
 Down

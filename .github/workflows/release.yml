@@ -384,6 +384,19 @@ jobs:
             -o "lexn_$($env:VERSION)_$($env:TARGET).msi" packaging\windows\lexn.wxs
           if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
 
+      # lexnm (docs/mini.md): its own cargo run, a static musl binary per Linux arch.
+      - name: Build and test lexnm (Linux)
+        if: runner.os == 'Linux'
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          mini="${TARGET%-gnu}-musl"
+          rustup target add "$mini"
+          scripts/build-mini.sh "$VERSION" "$mini" .
+          scripts/test-mini-alpine.sh "lexnm_${VERSION}_${mini}.tar.gz"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lexn_${{ matrix.target }}
@@ -394,6 +407,7 @@ jobs:
             lexn_*.rpm
             lexn_*.pkg
             lexn_*.msi
+            lexnm_*.tar.gz
           if-no-files-found: error
           retention-days: 3
 

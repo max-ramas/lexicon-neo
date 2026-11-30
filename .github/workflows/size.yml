@@ -1,0 +1,31 @@
+name: size
+
+on:
+  push:
+    branches: [feat/lexnm]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: never
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-gnu, x86_64-unknown-linux-musl]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - if: endsWith(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo install --locked cargo-bloat@0.12.1
+      - run: scripts/size-report.sh ${{ matrix.target }}
+      - run: cargo tree -p lexicon-neo --no-default-features -e normal,features

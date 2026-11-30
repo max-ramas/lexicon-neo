@@ -168,13 +168,22 @@ jobs:
           TD="${CARGO_TARGET_DIR:-target}"
           mkdir -p "$TD/release" target/release
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cp "$TD/${TARGET}/release/lexn.exe" "$TD/release/lexn.exe"
-            cp "$TD/release/lexn.exe" target/release/lexn.exe
+            SRC="$TD/${TARGET}/release/lexn.exe"
+            [[ -f "$SRC" ]] || SRC="$TD/release/lexn.exe"
+            cp "$SRC" "$TD/release/lexn.exe"
+            # Avoid `cp: same file` when CARGO_TARGET_DIR is unset (TD == target).
+            if [[ ! "$TD/release/lexn.exe" -ef target/release/lexn.exe ]]; then
+              cp "$TD/release/lexn.exe" target/release/lexn.exe
+            fi
           else
-            cp "$TD/${TARGET}/release/lexn" "$TD/release/lexn"
+            SRC="$TD/${TARGET}/release/lexn"
+            [[ -f "$SRC" ]] || SRC="$TD/release/lexn"
+            cp "$SRC" "$TD/release/lexn"
             chmod +x "$TD/release/lexn"
             # generate-rpm assets use ../../target/release/lexn from crates/lexn
-            cp "$TD/release/lexn" target/release/lexn
+            if [[ ! "$TD/release/lexn" -ef target/release/lexn ]]; then
+              cp "$TD/release/lexn" target/release/lexn
+            fi
             chmod +x target/release/lexn
           fi
 

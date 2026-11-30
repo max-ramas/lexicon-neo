@@ -6,7 +6,8 @@
 
 # lexn — Lexicon Neo
 
-**Classic Lexicon / FAR UX in a modern Rust TUI** — Lotus menus, F-bar layers, dual keymap, multi-window buffers, pocket clipboard, blocks, themes, and tree-sitter highlighting.
+**A desktop-style text editor and file manager for your terminal.**  
+Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant shell access — in a single ~17 MB binary.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust)](https://www.rust-lang.org/)
@@ -25,51 +26,53 @@
 ---
 
 > ### Privacy
-> **lexn** is local-first. It does not collect telemetry, open analytics connections, or upload your files.
-> The only optional network contact with RMS is an **update check** against [`update.rms-ds.com`](https://update.rms-ds.com)
-> (OS, CPU architecture, and version — no account, no file contents). Turn it off with `LEXN_NO_UPDATE_CHECK=1`
-> when that client path ships. Installers and `cargo binstall` may also fetch release assets you request.
+>
+> **Today:** **lexn** is local-first. It does not collect telemetry, open analytics connections, or upload your files. Installers and `cargo binstall` only fetch release assets when you ask them to.
+>
+> **Planned:** an optional update check against [`update.rms-ds.com`](https://update.rms-ds.com) (OS, CPU architecture, and version only — no account, no file contents), with `LEXN_NO_UPDATE_CHECK=1` to disable it when that client path ships.
 
 ---
 
 ## Why
 
-Lexicon and FAR taught a generation of editors how a dense TUI can still feel fast: Lotus menus, layered F-keys, dual panels, a pocket clipboard, linear and rectangular blocks. **lexn** keeps that muscle memory and ships a Rust stack — rope buffer, atomic saves, themes, git gutter, project fuzzy find, Markdown view, and a modern/classic keymap switch — without turning into a DOS word processor.
+You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers, dual-pane file manager, multi-window buffers, pocket clipboard, Markdown view, themes, and a modern/classic keymap — without leaving the terminal.
+
+The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** keeps that muscle memory on a modern Rust stack (rope buffer, atomic saves, tree-sitter, git gutter) without becoming a DOS word processor.
 
 **Status:** early beta / dogfood (`0.1.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
 
 ## Compare
 
-Where **lexn** sits next to common terminal editors (built-in only — plugins marked ⚠️):
+Legend: **✅** on by default / ready to use · **⚠️ built-in** available without plugins but needs enablement or is a different UX · **⚠️ plugin** needs a plugin · **❌** not available.
 
 | Feature | nano | micro | vim | **lexn** |
 | --- | --- | --- | --- | --- |
-| Learning curve | Low (cryptic chords) | Zero (GUI-like) | High (modes) | **Zero** (Lotus menu + F-keys) |
-| Mouse | ❌ | ✅ | ⚠️ config | ✅ (menus, FM, dialogs, select) |
+| Learning curve | Low (cryptic chords) | Zero (GUI-like) | High (modes) | **Zero** (menus + F-keys) |
+| Mouse | ⚠️ built-in (often off by default) | ✅ | ⚠️ built-in (`set mouse=a`) | ✅ on by default (menus, FM, dialogs, select) |
 | Dual-pane file manager | ❌ | ❌ | ❌ | ✅ FAR-style |
-| File ops (cp / mv / rm / mkdir) | ❌ | ❌ | ⚠️ shell | ✅ F5–F8 |
+| File ops (cp / mv / rm / mkdir) | ❌ | ❌ | ⚠️ shell / netrw | ✅ F5–F8 |
 | Attributes (chmod) | ❌ | ❌ | ❌ | ✅ Ctrl+A |
 | Quick Look + folder size (Space) | ❌ | ❌ | ❌ | ✅ |
-| Multi-document (≤10 windows) | ❌ | ⚠️ tabs | ⚠️ buffers | ✅ Alt+1…9 / Window menu |
-| Native chords (Ctrl+C/V/Z/S) | ❌ | ✅ | ⚠️ remap | ✅ (+ Select all) |
+| Multi-document | ⚠️ built-in buffers (not windows) | ✅ tabs | ✅ buffers + tabs | ✅ ≤10 windows (Alt+1…9) |
+| Native chords (Ctrl+C/V/Z/S) | ❌ | ✅ | ⚠️ remap / modes | ✅ (+ Select all) |
 | Dual keymap (modern / classic) | ❌ | ❌ | ❌ | ✅ live switch |
-| Soft wrap | ⚠️ | ✅ | ⚠️ | ✅ paragraph gutter |
-| Syntax highlighting | ⚠️ basic regex | ✅ | ✅ | ✅ tree-sitter |
+| Soft wrap | ⚠️ | ✅ | ⚠️ built-in | ✅ paragraph gutter |
+| Syntax highlighting | ⚠️ basic | ✅ | ✅ | ✅ tree-sitter |
 | Git gutter + Diff vs HEAD | ❌ | ⚠️ plugin | ⚠️ plugin | ✅ built-in |
-| Embedded subshell (Ctrl+O) | ❌ | ❌ | ⚠️ `:terminal` | ✅ FAR/MC toggle |
-| Rectangular blocks | ❌ | ❌ | ✅ modal | ✅ modeless |
+| Embedded subshell | ❌ | ❌ | ✅ `:terminal` | ✅ Ctrl+O FAR/MC toggle |
+| Rectangular blocks | ❌ | ❌ | ✅ visual-block (modal) | ✅ modeless |
 | Multi-cursor | ❌ | ❌ | ⚠️ plugin | ✅ grouped undo |
-| Pocket clipboard | ❌ | ❌ | ⚠️ registers | ✅ |
-| OSC 52 (SSH clipboard) | ❌ | ❌ | ⚠️ plugin | ✅ (+ OS clipboard) |
+| Secondary clipboard | ❌ | ❌ | ✅ registers | ✅ pocket |
+| OSC 52 (SSH clipboard) | ❌ | ❌ | ⚠️ plugin / term | ✅ (+ OS clipboard) |
 | Box-draw / table join | ❌ | ❌ | ❌ | ✅ auto-join |
-| Markdown view | ❌ | ❌ | ⚠️ plugin | ✅ |
-| Project grep / replace | ❌ | ❌ | ⚠️ plugin | ✅ |
+| Markdown preview | ❌ | ❌ | ⚠️ plugin | ✅ |
+| Project search / replace | ❌ | ❌ | ✅ `:grep` / `:vimgrep` (+ replace) | ✅ project UI |
 | `[[wikilink]]` / wiki panel | ❌ | ❌ | ⚠️ plugin | ✅ |
-| Session restore | ❌ | ⚠️ | ⚠️ | ✅ buffers, views, theme |
+| Session restore | ❌ | ⚠️ | ✅ `:mksession` | ✅ buffers, views, theme |
 | `.lex` (CP866 / UTF-8) | ❌ | ❌ | ❌ | ✅ |
 | Themes | ❌ | ✅ | ✅ | ✅ 7 built-ins + editor |
-| Deploy deps | system libs | one binary | runtime files | **0** (static binary) |
-| Binary size (approx.) | ~100 KiB | ~10 MiB | ~3 MiB | ~16.5 MiB |
+| Deploy | system package | one binary | often + runtime files | **one binary**, no separate runtime to install |
+| Binary size (approx.) | ~100 KiB | ~10 MiB | ~3 MiB | ~17 MiB |
 
 ## Features
 
@@ -88,13 +91,13 @@ Where **lexn** sits next to common terminal editors (built-in only — plugins m
 ## Quick start
 
 ```bash
-cargo run -p lexn                          # empty TUI — never dumps --help
-cargo run -p lexn -- README.md
-cargo run -p lexn -- --theme helix-dark --lang ru src/main.rs
-printf 'hello\n' | cargo run -p lexn       # pipe → untitled buffer
-cargo run -p lexn -- --list-themes         # batch (no UI)
-cargo run -p lexn -- --to-md old.lex       # .lex → Markdown (stdout)
-cargo run -p lexn -- --help                # help only when asked (-h / -?)
+cargo run -p lexicon-neo                          # empty TUI — never dumps --help
+cargo run -p lexicon-neo -- README.md
+cargo run -p lexicon-neo -- --theme helix-dark --lang ru src/main.rs
+printf 'hello\n' | cargo run -p lexicon-neo       # pipe → untitled buffer
+cargo run -p lexicon-neo -- --list-themes         # batch (no UI)
+cargo run -p lexicon-neo -- --to-md old.lex       # .lex → Markdown (stdout)
+cargo run -p lexicon-neo -- --help                # help only when asked (-h / -?)
 ```
 
 **Golden rule:** no args on a TTY → interactive editor (DOS `lex` / `nc` style). Flags are for scripts and `--help`. Details: [docs/cli-ux.md](docs/cli-ux.md).

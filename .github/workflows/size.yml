@@ -1,8 +1,7 @@
 name: size
 
+# Run by hand when the size of lexn / lexnm is in question.
 on:
-  push:
-    branches: [feat/lexnm]
   workflow_dispatch:
 
 env:

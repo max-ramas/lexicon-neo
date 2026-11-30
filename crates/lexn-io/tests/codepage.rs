@@ -17,8 +17,9 @@ fn every_byte_decodes_the_same() {
         for byte in 0..=255u8 {
             // 0xFF starts a command; doubled it is the literal byte.
             let file: &[u8] = if byte == CMD { &[CMD, CMD] } else { &[byte] };
-            let expected = reference.decode_without_bom_handling(&[byte]).0;
-            let expected = Document::from_text(&expected).rope.to_string();
+            let raw = [byte];
+            let decoded = reference.decode_without_bom_handling(&raw).0;
+            let expected = Document::from_text(&decoded).rope.to_string();
             assert_eq!(
                 decode_lex(file, ours).rope.to_string(),
                 expected,

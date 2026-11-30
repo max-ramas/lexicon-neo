@@ -575,11 +575,8 @@ impl App {
     }
 
     fn project_root(&self) -> PathBuf {
-        if let Some(p) = self.doc().path.as_ref().and_then(|p| p.parent()) {
-            return detect_project_root(p);
-        }
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        detect_project_root(&cwd)
+        project_root_for(self.doc().path.as_deref(), &cwd)
     }
 
     /// Working directory for Ctrl+O subshell: FM panel root, else parent of the active file.
@@ -3212,6 +3209,18 @@ fn suspend_and_resume(
     Ok(())
 }
 
+/// Project root for the buffer at `file` (or for `cwd` without one). Always
+/// absolute: walking up a relative `src/main.rs` would end at an empty path.
+fn project_root_for(file: Option<&std::path::Path>, cwd: &std::path::Path) -> PathBuf {
+    let start = match file.and_then(|f| f.parent()) {
+        // `join` keeps an absolute parent as it is.
+        Some(parent) => cwd.join(parent),
+        None => cwd.to_path_buf(),
+    };
+    // Drop the trailing separator that joining an empty parent leaves behind.
+    detect_project_root(&start.components().collect::<PathBuf>())
+}
+
 fn point_in_rect(col: u16, row: u16, rect: Rect) -> bool {
     col >= rect.x && col < rect.right() && row >= rect.y && row < rect.bottom()
 }
@@ -3219,6 +3228,19 @@ fn point_in_rect(col: u16, row: u16, rect: Rect) -> bool {
 #[cfg(test)]
 mod quit_flow_tests {
     use super::*;
+
+    #[test]
+    fn relative_file_arguments_find_an_absolute_project_root() {
+        let repo = std::env::temp_dir().join(format!("lexn-root-{}", std::process::id()));
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        for file in ["src/main.rs", "README.md"] {
+            let root = project_root_for(Some(std::path::Path::new(file)), &repo);
+            assert_eq!(root, repo, "{file}");
+        }
+        assert_eq!(project_root_for(None, &repo), repo);
+        let _ = std::fs::remove_dir_all(&repo);
+    }
 
     #[test]
     fn cancelling_a_question_ends_the_quit_flow() {

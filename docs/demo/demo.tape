@@ -52,7 +52,8 @@ Escape
 Sleep 600ms
 
 # Quit (the buffer is unchanged), then show the file manager over a source file:
-# in Markdown buffers Ctrl+E formats code instead.
+# in Markdown buffers Ctrl+E formats code instead. The file is opened by a relative
+# path on purpose: the panel must still show the whole project.
 Ctrl+Q
 Sleep 800ms
 Type "lexn src/main.rs"

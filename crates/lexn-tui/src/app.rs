@@ -123,6 +123,8 @@ pub struct App {
     session_path: PathBuf,
     /// Question waiting for an answer in the open pick list.
     pending: Option<Pending>,
+    /// A mouse answer finished the quit flow.
+    quit_requested: bool,
     recovery: Recovery,
     last_recovery: Instant,
 }
@@ -195,6 +197,7 @@ impl App {
             last_text_w: 80,
             session_path: PathBuf::new(),
             pending: None,
+            quit_requested: false,
             recovery: Recovery::new(Session::config_dir().join("recovery")),
             last_recovery: Instant::now(),
         };
@@ -879,11 +882,13 @@ impl App {
             Some(DialogKind::PickList) => {
                 if let Some(idx) = pick_list_item_at(area, &self.dialog, col, row) {
                     if let Some(submit) = self.dialog.pick_click(idx) {
-                        let _ = self.apply_dialog_submit(submit);
+                        if matches!(self.apply_dialog_submit(submit), LoopControl::Quit) {
+                            self.quit_requested = true;
+                        }
                     }
                 } else {
                     // Click outside the list frame → cancel (Esc).
-                    self.dialog.close();
+                    self.cancel_dialog();
                 }
             }
             Some(DialogKind::ThemeEdit) => {
@@ -896,6 +901,13 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Dismiss a dialog without an answer: nothing pending, no quit in progress.
+    fn cancel_dialog(&mut self) {
+        self.dialog.close();
+        self.pending = None;
+        self.quit_after_save = false;
     }
 
     fn handle_wiki_key(&mut self, key: KeyEvent) -> LoopControl {
@@ -3133,7 +3145,12 @@ fn event_loop(
                         app.hint_layer = ModifierLayer::from_modifiers(key.modifiers);
                     }
                 }
-                Event::Mouse(m) => app.handle_mouse(m),
+                Event::Mouse(m) => {
+                    app.handle_mouse(m);
+                    if app.quit_requested {
+                        break;
+                    }
+                }
                 Event::Resize(_, _) => {}
                 _ => {}
             }
@@ -3197,4 +3214,42 @@ fn suspend_and_resume(
 
 fn point_in_rect(col: u16, row: u16, rect: Rect) -> bool {
     col >= rect.x && col < rect.right() && row >= rect.y && row < rect.bottom()
+}
+
+#[cfg(test)]
+mod quit_flow_tests {
+    use super::*;
+
+    #[test]
+    fn cancelling_a_question_ends_the_quit_flow() {
+        let mut app = App::new(vec![Document::new()], Lang::En, "lexicon-blue");
+        app.docs[0].insert("unsaved");
+        app.quit_after_save = true;
+        app.ask_save_encoding(PathBuf::from("note.lex"), false);
+        assert!(app.dialog.open && app.pending.is_some());
+        app.cancel_dialog();
+        assert!(!app.dialog.open && app.pending.is_none() && !app.quit_after_save);
+    }
+
+    #[test]
+    fn quitting_asks_before_replacing_a_file_changed_outside() {
+        let path = std::env::temp_dir().join(format!("lexn-quit-{}.txt", std::process::id()));
+        std::fs::write(&path, "original").unwrap();
+        let mut doc = lio::load_path(&path).unwrap();
+        doc.insert("mine ");
+        let mut app = App::new(vec![doc], Lang::En, "lexicon-blue");
+        std::fs::write(&path, "theirs").unwrap();
+
+        assert!(matches!(app.quit_save_all(), LoopControl::Continue));
+        assert!(app.dialog.open);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "theirs");
+
+        // Saying yes saves; the session / recovery side effects of quitting are
+        // left out by cancelling the quit first.
+        app.quit_after_save = false;
+        app.dialog.close();
+        app.resolve_pending("yes");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine original");
+        let _ = std::fs::remove_file(&path);
+    }
 }

@@ -25,6 +25,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 - `.lex`: no `&#NNNN;` text on save; literal 0xFF read correctly; a `.bak` is kept when unknown commands would be lost
+- `.lex`: short UTF-8 Cyrillic documents are no longer detected as CP866
 - Saving keeps hard links and, where permitted, the file owner
 - Git markers no longer run repository clean filters
 - `--theme` / `--lang` win over a restored session; files beyond the 10-buffer limit are reported

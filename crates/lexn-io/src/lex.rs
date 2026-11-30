@@ -72,65 +72,21 @@ pub fn lex_payload_bytes(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-fn is_cyrillic(c: char) -> bool {
-    matches!(c, '\u{0400}'..='\u{04FF}')
-}
-
-fn cyrillic_score(text: &str) -> i32 {
-    let mut score = 0i32;
-    for c in text.chars() {
-        if is_cyrillic(c) {
-            score += 2;
-        } else if c == '\u{FFFD}' {
-            score -= 3;
-        } else if c.is_ascii_alphanumeric() || c.is_whitespace() || c.is_ascii_punctuation() {
-            score += 0;
-        } else if ('\u{2500}'..='\u{257F}').contains(&c) {
-            // Box drawing often appears when UTF-8 is misread as CP866 — mild penalty.
-            score -= 1;
-        }
-    }
-    score
-}
-
-fn decode_payload_single_byte(payload: &[u8], enc: &'static Encoding) -> String {
-    let (cow, _, _) = enc.decode(payload);
-    cow.into_owned()
-}
-
 /// Auto-detect text encoding for a `.lex` file: UTF-8 vs CP866 (zero-config open).
 ///
 /// Rules (payload = bytes with `0xFF` commands stripped):
-/// 1. UTF-8 BOM → UTF-8
+/// 1. UTF-8 BOM, or valid UTF-8 with non-ASCII characters → UTF-8 (CP866 text
+///    practically never forms valid UTF-8 sequences)
 /// 2. Invalid UTF-8 → CP866 (classic DOS Lexicon)
-/// 3. Valid UTF-8 with multi-byte sequences → compare Cyrillic scores; prefer UTF-8
-///    unless CP866 scores clearly higher (rare accidental-valid case)
-/// 4. ASCII-only valid UTF-8 → CP866 (historical `.lex` default; identical glyphs)
+/// 3. ASCII only → CP866 (historical `.lex` default; identical glyphs)
+///
+/// Windows-1251 is never guessed: reopen the file in that encoding.
 pub fn detect_lex_encoding(bytes: &[u8]) -> LexEncoding {
     let payload = lex_payload_bytes(bytes);
-
-    if payload.starts_with(&[0xEF, 0xBB, 0xBF]) {
-        return LexEncoding::Utf8;
-    }
-
-    match std::str::from_utf8(&payload) {
-        Err(_) => LexEncoding::Cp866,
-        Ok(utf8_text) => {
-            let has_multibyte = payload.iter().any(|&b| b >= 0x80);
-            if !has_multibyte {
-                // Pure ASCII — both encodings agree; keep classic default.
-                return LexEncoding::Cp866;
-            }
-            let cp866_text = decode_payload_single_byte(&payload, encoding_rs::IBM866);
-            let score_utf8 = cyrillic_score(utf8_text);
-            let score_cp866 = cyrillic_score(&cp866_text);
-            // Prefer UTF-8 when it looks at least as Cyrillic-friendly.
-            if score_utf8 + 2 >= score_cp866 {
-                LexEncoding::Utf8
-            } else {
-                LexEncoding::Cp866
-            }
-        }
+    if std::str::from_utf8(&payload).is_ok() && !payload.is_ascii() {
+        LexEncoding::Utf8
+    } else {
+        LexEncoding::Cp866
     }
 }
 

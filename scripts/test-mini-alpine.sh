@@ -58,7 +58,12 @@ pump(6)
 for key in (b"hello from alpine", b"\x13", b"\x11"):
     os.write(fd, key)
     pump(2)
-done, status = os.waitpid(pid, os.WNOHANG)
+# The container takes a moment to go away after lexnm exits.
+done, status = 0, 0
+deadline = time.time() + 30
+while not done and time.time() < deadline:
+    pump(1)
+    done, status = os.waitpid(pid, os.WNOHANG)
 if not done:
     os.kill(pid, 9)
     sys.exit("lexnm did not quit:\n" + screen[-2000:].decode(errors="replace"))

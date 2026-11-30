@@ -287,11 +287,7 @@ fn scan_dir_accum(
 
 /// Load a short text preview for Quick Look.
 /// Directory scans honor `skip_dirs` (e.g. `target` / `node_modules`).
-pub fn load_preview_with_skip(
-    path: &Path,
-    max_chars: usize,
-    skip_dirs: &[&str],
-) -> PreviewPayload {
+pub fn load_preview_with_skip(path: &Path, max_chars: usize, skip_dirs: &[&str]) -> PreviewPayload {
     if path.is_dir() {
         let scan = scan_dir(path, skip_dirs);
         let trunc = if scan.truncated { "…" } else { "" };

@@ -183,11 +183,26 @@ mod language_tests {
 
     #[test]
     fn extension_is_authoritative() {
-        assert_eq!(detect_language(Path::new("Package.swift")).as_deref(), Some("swift"));
-        assert_eq!(detect_language(Path::new("a/B.RS")).as_deref(), Some("rust"));
-        assert_eq!(detect_language(Path::new("x.ts")).as_deref(), Some("typescript"));
-        assert_eq!(detect_language(Path::new("Dockerfile")).as_deref(), Some("dockerfile"));
-        assert_eq!(detect_language(Path::new("Makefile")).as_deref(), Some("make"));
+        assert_eq!(
+            detect_language(Path::new("Package.swift")).as_deref(),
+            Some("swift")
+        );
+        assert_eq!(
+            detect_language(Path::new("a/B.RS")).as_deref(),
+            Some("rust")
+        );
+        assert_eq!(
+            detect_language(Path::new("x.ts")).as_deref(),
+            Some("typescript")
+        );
+        assert_eq!(
+            detect_language(Path::new("Dockerfile")).as_deref(),
+            Some("dockerfile")
+        );
+        assert_eq!(
+            detect_language(Path::new("Makefile")).as_deref(),
+            Some("make")
+        );
         assert_eq!(detect_language(Path::new("notes.txt")), None);
         assert_eq!(detect_language(Path::new("noext")), None);
         assert_eq!(detect_language(Path::new("x.lex")), None);

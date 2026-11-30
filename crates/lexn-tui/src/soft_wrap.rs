@@ -122,7 +122,14 @@ mod tests {
         let doc = Document::from_text("abcdefghij");
         let rows = build_visual_rows(&doc, 4, true);
         assert_eq!(rows.len(), 3);
-        assert_eq!(rows[0], VisualRow { line: 0, start_col: 0, end_col: 4 });
+        assert_eq!(
+            rows[0],
+            VisualRow {
+                line: 0,
+                start_col: 0,
+                end_col: 4
+            }
+        );
         assert_eq!(rows[2].start_col, 8);
     }
 
@@ -146,6 +153,9 @@ mod tests {
     fn empty_line_still_one_row() {
         let doc = Document::from_text("a\n\nb");
         let rows = build_visual_rows(&doc, 80, true);
-        assert!(rows.iter().any(|r| r.line == 1 && r.start_col == 0 && r.end_col == 0));
+        assert!(
+            rows.iter()
+                .any(|r| r.line == 1 && r.start_col == 0 && r.end_col == 0)
+        );
     }
 }

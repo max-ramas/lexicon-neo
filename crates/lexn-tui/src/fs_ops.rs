@@ -86,11 +86,7 @@ pub fn remove_path(path: &Path) -> io::Result<()> {
 pub fn join_dest(parent: &Path, typed: &str) -> PathBuf {
     let t = typed.trim();
     let p = PathBuf::from(t);
-    if p.is_absolute() {
-        p
-    } else {
-        parent.join(t)
-    }
+    if p.is_absolute() { p } else { parent.join(t) }
 }
 
 #[cfg(test)]

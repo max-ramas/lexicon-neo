@@ -83,8 +83,9 @@ impl MarkupSpans {
             .spans
             .iter()
             .any(|s| s.attr == attr && s.range.start < range.end && s.range.end > range.start);
-        self.spans
-            .retain(|s| !(s.attr == attr && s.range.start < range.end && s.range.end > range.start));
+        self.spans.retain(|s| {
+            !(s.attr == attr && s.range.start < range.end && s.range.end > range.start)
+        });
         if !had {
             self.push(MarkupSpan { range, attr });
         }

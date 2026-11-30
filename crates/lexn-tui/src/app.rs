@@ -26,8 +26,8 @@ use crate::action::Action;
 use crate::clipboard;
 use crate::config::{KeymapProfile, UserConfig};
 use crate::dialog::{
-    Dialog, DialogKind, DialogSubmit, DialogView, THEME_EDIT_SLOTS, ThemeEditTarget,
-    color_name, pick_list_item_at, theme_edit_slot_at, theme_palette,
+    Dialog, DialogKind, DialogSubmit, DialogView, THEME_EDIT_SLOTS, ThemeEditTarget, color_name,
+    pick_list_item_at, theme_edit_slot_at, theme_palette,
 };
 use crate::diff_view::{DiffOverlay, DiffView};
 use crate::explorer::{Explorer, ExplorerView, detect_project_root};
@@ -39,8 +39,8 @@ use crate::grep::{GrepOverlay, GrepView};
 use crate::gutter::GutterState;
 use crate::help::{HelpOverlay, HelpView};
 use crate::keymap::{Keymap, ModifierLayer};
-use crate::markup_chord::{self, MarkupContext};
 use crate::macros::MacroRecorder;
+use crate::markup_chord::{self, MarkupContext};
 use crate::md_preview::{self, RichLine};
 use crate::menu::{
     BufferMenuItem, LotusMenu, MenuBar, MenuChecks, MenuDropdown, MenuEntry, WINDOW_MENU_IDX,
@@ -349,7 +349,10 @@ impl App {
         }
         // Fall back to a saved user theme matching this name (session restore
         // round-trips the theme *name*, not its on-disk path).
-        if let Some((_, path)) = Session::list_user_themes().into_iter().find(|(n, _)| n == id) {
+        if let Some((_, path)) = Session::list_user_themes()
+            .into_iter()
+            .find(|(n, _)| n == id)
+        {
             if let Ok(theme) = Theme::load_file(&path) {
                 self.theme_id = theme.name.clone();
                 self.theme = theme;
@@ -393,7 +396,11 @@ impl App {
                 cell.fg = Some(new_color);
             }
         }
-        self.status_message = format!("{}: {}", self.catalog.t("theme_edit.title"), color_name(new_color));
+        self.status_message = format!(
+            "{}: {}",
+            self.catalog.t("theme_edit.title"),
+            color_name(new_color)
+        );
     }
 
     fn toggle_md_render(&mut self) {
@@ -659,8 +666,7 @@ impl App {
                 conflicts.join(", ")
             );
         } else if reloaded > 0 {
-            self.status_message =
-                format!("{} ({reloaded})", self.catalog.t("status.reloaded"));
+            self.status_message = format!("{} ({reloaded})", self.catalog.t("status.reloaded"));
         } else {
             self.status_message = self.catalog.t("status.shell_return").into();
         }
@@ -992,20 +998,12 @@ impl App {
             return;
         }
         // Open buffers: replace in memory (never clobber dirty unsaved text via reload).
-        let open_paths: Vec<PathBuf> = self
-            .docs
-            .iter()
-            .filter_map(|d| d.path.clone())
-            .collect();
+        let open_paths: Vec<PathBuf> = self.docs.iter().filter_map(|d| d.path.clone()).collect();
         let mut files = 0usize;
         let mut total = 0usize;
         let hit_paths = self.grep.unique_hit_paths();
         for path in &hit_paths {
-            let Some(idx) = self
-                .docs
-                .iter()
-                .position(|d| d.path.as_ref() == Some(path))
-            else {
+            let Some(idx) = self.docs.iter().position(|d| d.path.as_ref() == Some(path)) else {
                 continue;
             };
             let n = self.docs[idx].replace_all_ci(&q, &repl);
@@ -1260,10 +1258,8 @@ impl App {
                                 self.status_message = format!("theme saved: {}", path.display());
                             }
                             Err(e) => {
-                                self.status_message = format!(
-                                    "{}: {e}",
-                                    self.catalog.t("error.io")
-                                );
+                                self.status_message =
+                                    format!("{}: {e}", self.catalog.t("error.io"));
                             }
                         }
                     }
@@ -1334,11 +1330,7 @@ impl App {
             self.explorer.root().display().to_string()
         };
         self.dialog.open_fm_input(DialogKind::FmCopy, &prefill);
-        self.status_message = format!(
-            "{} ({})",
-            self.catalog.t("dialog.fm_copy"),
-            targets.len()
-        );
+        self.status_message = format!("{} ({})", self.catalog.t("dialog.fm_copy"), targets.len());
     }
 
     fn open_fm_rename_dialog(&mut self) {
@@ -1359,11 +1351,7 @@ impl App {
                 &self.explorer.root().display().to_string(),
             );
         }
-        self.status_message = format!(
-            "{} ({})",
-            self.catalog.t("dialog.fm_rename"),
-            targets.len()
-        );
+        self.status_message = format!("{} ({})", self.catalog.t("dialog.fm_rename"), targets.len());
     }
 
     fn open_fm_mkdir_dialog(&mut self) {
@@ -1422,10 +1410,8 @@ impl App {
         let mut err: Option<(PathBuf, std::io::Error)> = None;
         if targets.len() == 1 {
             let src = &targets[0];
-            let dest = fs_ops::join_dest(
-                src.parent().unwrap_or_else(|| self.explorer.root()),
-                typed,
-            );
+            let dest =
+                fs_ops::join_dest(src.parent().unwrap_or_else(|| self.explorer.root()), typed);
             match fs_ops::move_path(src, &dest) {
                 Ok(()) => ok = 1,
                 Err(e) => err = Some((src.clone(), e)),
@@ -1488,12 +1474,7 @@ impl App {
         self.finish_fm_op(ok, err, "status.fm_deleted");
     }
 
-    fn finish_fm_op(
-        &mut self,
-        ok: usize,
-        err: Option<(PathBuf, std::io::Error)>,
-        ok_key: &str,
-    ) {
+    fn finish_fm_op(&mut self, ok: usize, err: Option<(PathBuf, std::io::Error)>, ok_key: &str) {
         if let Some((path, e)) = err {
             self.status_message = if ok > 0 {
                 format!(
@@ -1523,11 +1504,8 @@ impl App {
                 } else {
                     self.catalog.t("status.chmod_x_off")
                 };
-                self.status_message = format!(
-                    "{label} {} ({})",
-                    fs_perm::mode_octal(m),
-                    path.display()
-                );
+                self.status_message =
+                    format!("{label} {} ({})", fs_perm::mode_octal(m), path.display());
                 if self.explorer.open {
                     self.explorer.refresh_entry_flags_at_cursor();
                 }
@@ -2869,9 +2847,7 @@ impl App {
         self.viewport_follow_cursor = true;
         let gw = crate::gutter::gutter_width(self.doc());
         let row_off = row.saturating_sub(self.layout_editor.y) as usize;
-        let col_off = col
-            .saturating_sub(self.layout_editor.x)
-            .saturating_sub(gw) as usize;
+        let col_off = col.saturating_sub(self.layout_editor.x).saturating_sub(gw) as usize;
         let tw = self.layout_editor.width.saturating_sub(gw) as usize;
         let soft = self.user_config.soft_wrap;
         let rows = build_visual_rows(self.doc(), tw.max(1), soft);
@@ -3287,12 +3263,7 @@ fn suspend_and_resume(
 
     // 3. Always re-acquire the TUI — even if the shell failed.
     enable_raw_mode()?;
-    execute!(
-        io::stdout(),
-        EnterAlternateScreen,
-        EnableMouseCapture,
-        Hide
-    )?;
+    execute!(io::stdout(), EnterAlternateScreen, EnableMouseCapture, Hide)?;
     io::stdout().flush()?;
     terminal.clear()?;
     // Invalidate ratatui's diff buffer so the next draw is a full frame.

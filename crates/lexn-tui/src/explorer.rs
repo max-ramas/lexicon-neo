@@ -17,14 +17,14 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, BorderType, Clear, Widget};
+use ratatui::widgets::{Block, BorderType, Borders, Clear, Widget};
 
 use crate::file_risk::{
     self, OpenWarnReason, PreviewPayload, format_entry_status_ex, format_size,
     load_preview_with_skip, open_warn,
 };
-use crate::md_preview::rich_to_line;
 use crate::fs_perm::{is_executable_file, is_hidden_name};
+use crate::md_preview::rich_to_line;
 use crate::paint::{
     panel_base, panel_border, panel_border_active, panel_border_inactive, panel_cursor, panel_dir,
     panel_exec, panel_hidden, panel_hidden_dir, panel_hidden_exec, panel_marked, panel_title,
@@ -224,10 +224,7 @@ impl Explorer {
         self.rebuild_tree();
         self.start_index_job();
         self.marked = marked.into_iter().filter(|p| p.exists()).collect();
-        self.dir_sizes = dir_sizes
-            .into_iter()
-            .filter(|(p, _)| p.exists())
-            .collect();
+        self.dir_sizes = dir_sizes.into_iter().filter(|(p, _)| p.exists()).collect();
         if let Some(name) = select {
             if let Some(i) = self.rows.iter().position(|e| e.name == name) {
                 self.cursor = i;
@@ -271,9 +268,7 @@ impl Explorer {
         let Some(parent) = parent_dir(&old) else {
             return false;
         };
-        let select = old
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned());
+        let select = old.file_name().map(|n| n.to_string_lossy().into_owned());
         self.chdir(parent, select);
         true
     }
@@ -581,10 +576,7 @@ impl Explorer {
             }
         }
 
-        self.marked = marked
-            .into_iter()
-            .filter(|p| p.exists())
-            .collect();
+        self.marked = marked.into_iter().filter(|p| p.exists()).collect();
 
         if preview_open {
             self.preview.open = true;
@@ -912,11 +904,7 @@ struct DirEnt {
     mtime: Option<SystemTime>,
 }
 
-fn read_dir_sorted(
-    dir: &Path,
-    sort: SortMode,
-    dir_sizes: &HashMap<PathBuf, u64>,
-) -> Vec<DirEnt> {
+fn read_dir_sorted(dir: &Path, sort: SortMode, dir_sizes: &HashMap<PathBuf, u64>) -> Vec<DirEnt> {
     let Ok(rd) = fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -1192,11 +1180,7 @@ fn render_file_panel(
                 fill_row(buf, inner.x, y, inner.width, base);
                 continue;
             };
-            let base_name = hit
-                .path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
+            let base_name = hit.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
             let hidden = is_hidden_name(base_name);
             let exec = is_executable_file(&hit.path, false);
             let marked = explorer.is_marked(&hit.path);
@@ -1231,11 +1215,7 @@ fn render_file_panel(
             let mark = if e.name == ".." {
                 " "
             } else if e.is_dir {
-                if e.expanded {
-                    "-"
-                } else {
-                    "+"
-                }
+                if e.expanded { "-" } else { "+" }
             } else {
                 " "
             };
@@ -1341,10 +1321,7 @@ fn render_info_panel(
     y = y.saturating_add(2);
 
     if let Some(path) = explorer.current_path() {
-        let name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or(".");
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or(".");
         line(buf, y, catalog.t("explorer.info_sel"), accent);
         y = y.saturating_add(1);
         line(buf, y, name, base);

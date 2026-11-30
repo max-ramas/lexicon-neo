@@ -103,11 +103,7 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
 /// Full dropdown rows for `menu_idx` (Window: buffers first, then Next/Prev).
 pub fn menu_entries(menu_idx: usize, buffers: &[BufferMenuItem]) -> Vec<MenuEntry> {
     if menu_idx == WINDOW_MENU_IDX {
-        let mut rows: Vec<MenuEntry> = buffers
-            .iter()
-            .cloned()
-            .map(MenuEntry::Buffer)
-            .collect();
+        let mut rows: Vec<MenuEntry> = buffers.iter().cloned().map(MenuEntry::Buffer).collect();
         for key in menu_items(WINDOW_MENU_IDX) {
             rows.push(MenuEntry::Action(key));
         }
@@ -356,7 +352,11 @@ impl Widget for MenuDropdown<'_> {
         let width = self
             .entries
             .iter()
-            .map(|e| menu_entry_label(self.catalog, e, self.checks).chars().count())
+            .map(|e| {
+                menu_entry_label(self.catalog, e, self.checks)
+                    .chars()
+                    .count()
+            })
             .max()
             .unwrap_or(8)
             .max(12) as u16

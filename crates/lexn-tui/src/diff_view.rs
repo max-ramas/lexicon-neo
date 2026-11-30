@@ -227,7 +227,12 @@ impl Widget for DiffView<'_> {
                     .add_modifier(Modifier::BOLD),
             };
             let text: String = line.text.chars().take(inner.width as usize).collect();
-            buf.set_line(inner.x, y, &Line::from(Span::styled(text, style)), inner.width);
+            buf.set_line(
+                inner.x,
+                y,
+                &Line::from(Span::styled(text, style)),
+                inner.width,
+            );
         }
         if inner.height > 0 {
             let hint = self.catalog.t("diff.hint");
@@ -248,7 +253,13 @@ mod tests {
     #[test]
     fn unified_shows_add_del() {
         let d = unified_diff("a\nb\nc\n", "a\nx\nc\n");
-        assert!(d.iter().any(|l| l.kind == DiffLineKind::Del && l.text.contains('b')));
-        assert!(d.iter().any(|l| l.kind == DiffLineKind::Add && l.text.contains('x')));
+        assert!(
+            d.iter()
+                .any(|l| l.kind == DiffLineKind::Del && l.text.contains('b'))
+        );
+        assert!(
+            d.iter()
+                .any(|l| l.kind == DiffLineKind::Add && l.text.contains('x'))
+        );
     }
 }

@@ -286,7 +286,11 @@ impl Widget for GrepView<'_> {
         } else {
             selected
         };
-        let q = format!("/{}{}", self.grep.query, if self.grep.replace_mode { "" } else { "█" });
+        let q = format!(
+            "/{}{}",
+            self.grep.query,
+            if self.grep.replace_mode { "" } else { "█" }
+        );
         buf.set_line(
             inner.x,
             inner.y,

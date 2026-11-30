@@ -81,7 +81,14 @@ impl Widget for EditorView<'_> {
         }
 
         if let Some(rich) = self.md_rich {
-            paint_md_rich(self.theme, rich, self.scroll_y, self.soft_wrap, text_area, buf);
+            paint_md_rich(
+                self.theme,
+                rich,
+                self.scroll_y,
+                self.soft_wrap,
+                text_area,
+                buf,
+            );
             return;
         }
 

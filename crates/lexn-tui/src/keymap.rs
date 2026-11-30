@@ -104,27 +104,83 @@ impl Keymap {
             KeyCode::Char('z'),
             Action::Redo,
         );
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('g'), Action::ToggleGutter);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('g'),
+            Action::ToggleGutter,
+        );
         // Soft wrap (Alt+Z — unused elsewhere; View menu also toggles).
-        self.bind(KeyModifiers::ALT, KeyCode::Char('z'), Action::ToggleSoftWrap);
+        self.bind(
+            KeyModifiers::ALT,
+            KeyCode::Char('z'),
+            Action::ToggleSoftWrap,
+        );
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('t'), Action::PickTheme);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('l'), Action::PickUiLang);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('k'), Action::PrefixCtrlK);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('l'),
+            Action::PickUiLang,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('k'),
+            Action::PrefixCtrlK,
+        );
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('f'), Action::Search);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('h'), Action::Replace);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('j'), Action::GotoLine);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('n'), Action::NextWindow);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('p'), Action::PrevWindow);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('e'), Action::ToggleExplorer);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('n'),
+            Action::NextWindow,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('p'),
+            Action::PrevWindow,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('e'),
+            Action::ToggleExplorer,
+        );
         // Ctrl+O = MC/FAR suspend-to-shell (explorer stays on Ctrl+E / F2).
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('o'), Action::SuspendShell);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('r'), Action::ProjectGrep);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char(']'), Action::FollowWikilink);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('b'), Action::ToggleWikiPanel);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('d'), Action::AddNextMatch);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('c'), Action::PocketCopy);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('o'),
+            Action::SuspendShell,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('r'),
+            Action::ProjectGrep,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char(']'),
+            Action::FollowWikilink,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('b'),
+            Action::ToggleWikiPanel,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('d'),
+            Action::AddNextMatch,
+        );
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('c'),
+            Action::PocketCopy,
+        );
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('x'), Action::PocketCut);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('v'), Action::PocketPaste);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('v'),
+            Action::PocketPaste,
+        );
         // Cmd+A ≡ Ctrl+A via Chord SUPER→CONTROL; FM still intercepts Ctrl+A for chmod.
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('a'), Action::SelectAll);
         self.bind(
@@ -155,11 +211,19 @@ impl Keymap {
         self.bind(KeyModifiers::ALT, KeyCode::F(4), Action::MarkupCode);
 
         // Ctrl+` → inline code (does not collide with explorer / wiki)
-        self.bind(KeyModifiers::CONTROL, KeyCode::Char('`'), Action::MarkupCode);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('`'),
+            Action::MarkupCode,
+        );
         self.bind(KeyModifiers::SUPER, KeyCode::Char('`'), Action::MarkupCode);
 
         // Paragraph / align (Lexicon F8 family) — shared
-        self.bind(KeyModifiers::CONTROL, KeyCode::F(8), Action::FormatParagraph);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::F(8),
+            Action::FormatParagraph,
+        );
         self.bind(
             KeyModifiers::CONTROL | KeyModifiers::SHIFT,
             KeyCode::Char('l'),
@@ -193,7 +257,11 @@ impl Keymap {
         self.bind(KeyModifiers::NONE, KeyCode::Home, Action::MoveLineStart);
         self.bind(KeyModifiers::NONE, KeyCode::End, Action::MoveLineEnd);
         self.bind(KeyModifiers::CONTROL, KeyCode::Left, Action::ShiftBlockLeft);
-        self.bind(KeyModifiers::CONTROL, KeyCode::Right, Action::ShiftBlockRight);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Right,
+            Action::ShiftBlockRight,
+        );
         self.bind(KeyModifiers::NONE, KeyCode::Enter, Action::InsertNewline);
         self.bind(KeyModifiers::NONE, KeyCode::Tab, Action::InsertTab);
         self.bind(KeyModifiers::NONE, KeyCode::Backspace, Action::Backspace);
@@ -242,7 +310,11 @@ impl Keymap {
 
         self.bind(KeyModifiers::SHIFT, KeyCode::F(3), Action::BeginRectSelect);
         self.bind(KeyModifiers::CONTROL, KeyCode::F(3), Action::PocketCut);
-        self.bind(KeyModifiers::CONTROL, KeyCode::F(4), Action::PocketPasteLinear);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::F(4),
+            Action::PocketPasteLinear,
+        );
         self.bind(KeyModifiers::SHIFT, KeyCode::F(4), Action::PocketPasteRect);
 
         // Alt+F1…F4 markup via bind_shared
@@ -258,7 +330,11 @@ impl Keymap {
         self.bind(KeyModifiers::SHIFT, KeyCode::F(8), Action::AlignRight);
         self.bind(KeyModifiers::SHIFT, KeyCode::F(10), Action::ToggleMenu);
         self.bind(KeyModifiers::CONTROL, KeyCode::F(5), Action::ShiftBlockLeft);
-        self.bind(KeyModifiers::CONTROL, KeyCode::F(6), Action::ShiftBlockRight);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::F(6),
+            Action::ShiftBlockRight,
+        );
     }
 
     fn bind_ctrlk(&mut self) {
@@ -266,19 +342,24 @@ impl Keymap {
         self.ctrlk.push((KeyCode::Char('q'), Action::Quit));
         self.ctrlk.push((KeyCode::Char('g'), Action::ToggleGutter));
         self.ctrlk.push((KeyCode::Char('t'), Action::PickTheme));
-        self.ctrlk.push((KeyCode::Char('b'), Action::ToggleBlockMode));
+        self.ctrlk
+            .push((KeyCode::Char('b'), Action::ToggleBlockMode));
         self.ctrlk.push((KeyCode::Char('o'), Action::ToggleBoxDraw));
         self.ctrlk.push((KeyCode::Char('c'), Action::PocketCopy));
         self.ctrlk.push((KeyCode::Char('x'), Action::PocketCut));
         self.ctrlk.push((KeyCode::Char('v'), Action::PocketPaste));
-        self.ctrlk.push((KeyCode::Char('e'), Action::ToggleExplorer));
+        self.ctrlk
+            .push((KeyCode::Char('e'), Action::ToggleExplorer));
         self.ctrlk.push((KeyCode::Char('f'), Action::ProjectGrep));
         self.ctrlk.push((KeyCode::Char('j'), Action::GotoLine));
-        self.ctrlk.push((KeyCode::Char('w'), Action::FollowWikilink));
-        self.ctrlk.push((KeyCode::Char('m'), Action::ToggleMdRender));
+        self.ctrlk
+            .push((KeyCode::Char('w'), Action::FollowWikilink));
+        self.ctrlk
+            .push((KeyCode::Char('m'), Action::ToggleMdRender));
         self.ctrlk
             .push((KeyCode::Char('u'), Action::ClearExtraCarets));
-        self.ctrlk.push((KeyCode::Char('r'), Action::MacroToggleRecord));
+        self.ctrlk
+            .push((KeyCode::Char('r'), Action::MacroToggleRecord));
         self.ctrlk.push((KeyCode::Char('p'), Action::MacroPlay));
         self.ctrlk.push((KeyCode::Char('d'), Action::DiffGit));
         self.ctrlk.push((KeyCode::Char('h'), Action::ToggleHex));
@@ -505,14 +586,20 @@ mod tests {
         );
         assert_eq!(
             km.resolve(
-                key(KeyModifiers::CONTROL | KeyModifiers::SHIFT, KeyCode::Char('z')),
+                key(
+                    KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+                    KeyCode::Char('z')
+                ),
                 false
             ),
             Some(Action::Redo)
         );
         assert_eq!(
             km.resolve(
-                key(KeyModifiers::SUPER | KeyModifiers::SHIFT, KeyCode::Char('z')),
+                key(
+                    KeyModifiers::SUPER | KeyModifiers::SHIFT,
+                    KeyCode::Char('z')
+                ),
                 false
             ),
             Some(Action::Redo),
@@ -589,7 +676,10 @@ mod tests {
         let modern = Keymap::for_profile(KeymapProfile::Modern);
         assert_eq!(
             modern.resolve(
-                key(KeyModifiers::CONTROL | KeyModifiers::SHIFT, KeyCode::Char('j')),
+                key(
+                    KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+                    KeyCode::Char('j')
+                ),
                 false
             ),
             Some(Action::AlignJustify)

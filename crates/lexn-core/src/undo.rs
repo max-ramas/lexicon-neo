@@ -2,8 +2,14 @@
 
 #[derive(Debug, Clone)]
 pub enum EditOp {
-    Insert { pos: usize, text: String },
-    Delete { pos: usize, text: String },
+    Insert {
+        pos: usize,
+        text: String,
+    },
+    Delete {
+        pos: usize,
+        text: String,
+    },
     /// One undo step undoes all children (high→low for apply order on undo).
     Group(Vec<EditOp>),
 }

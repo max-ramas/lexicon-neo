@@ -377,7 +377,10 @@ mod tests {
             spans.iter().any(|s| {
                 matches!(
                     s.token,
-                    ThemeToken::Keyword | ThemeToken::String | ThemeToken::Type | ThemeToken::Number
+                    ThemeToken::Keyword
+                        | ThemeToken::String
+                        | ThemeToken::Type
+                        | ThemeToken::Number
                 )
             }),
             "expected swift highlight spans, got {spans:?}"

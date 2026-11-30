@@ -513,8 +513,7 @@ pub fn theme_edit_slot_at(area: Rect, dialog: &Dialog, col: u16, row: u16) -> Op
         return None;
     }
     let width = area.width.clamp(40, 56);
-    let height =
-        (THEME_EDIT_SLOTS.len() as u16 + 4).min(area.height.saturating_sub(2).max(12));
+    let height = (THEME_EDIT_SLOTS.len() as u16 + 4).min(area.height.saturating_sub(2).max(12));
     let x = area.x + area.width.saturating_sub(width) / 2;
     let y = area.y + area.height.saturating_sub(height) / 4;
     let rect = Rect {
@@ -689,14 +688,35 @@ impl Widget for DialogView<'_> {
 pub const THEME_EDIT_SLOTS: &[(&str, ThemeEditTarget)] = &[
     ("theme_edit.bg", ThemeEditTarget::Background),
     ("theme_edit.fg", ThemeEditTarget::Foreground),
-    ("theme_edit.selection", ThemeEditTarget::Token(ThemeToken::Selection)),
-    ("theme_edit.status", ThemeEditTarget::Token(ThemeToken::StatusBar)),
+    (
+        "theme_edit.selection",
+        ThemeEditTarget::Token(ThemeToken::Selection),
+    ),
+    (
+        "theme_edit.status",
+        ThemeEditTarget::Token(ThemeToken::StatusBar),
+    ),
     ("theme_edit.menu", ThemeEditTarget::Token(ThemeToken::Menu)),
-    ("theme_edit.menu_sel", ThemeEditTarget::Token(ThemeToken::MenuSelected)),
-    ("theme_edit.border", ThemeEditTarget::Token(ThemeToken::Border)),
-    ("theme_edit.keyword", ThemeEditTarget::Token(ThemeToken::Keyword)),
-    ("theme_edit.string", ThemeEditTarget::Token(ThemeToken::String)),
-    ("theme_edit.comment", ThemeEditTarget::Token(ThemeToken::Comment)),
+    (
+        "theme_edit.menu_sel",
+        ThemeEditTarget::Token(ThemeToken::MenuSelected),
+    ),
+    (
+        "theme_edit.border",
+        ThemeEditTarget::Token(ThemeToken::Border),
+    ),
+    (
+        "theme_edit.keyword",
+        ThemeEditTarget::Token(ThemeToken::Keyword),
+    ),
+    (
+        "theme_edit.string",
+        ThemeEditTarget::Token(ThemeToken::String),
+    ),
+    (
+        "theme_edit.comment",
+        ThemeEditTarget::Token(ThemeToken::Comment),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy)]
@@ -750,7 +770,13 @@ pub fn color_name(c: ColorSpec) -> &'static str {
     }
 }
 
-fn render_theme_edit(dialog: &Dialog, theme: &Theme, catalog: &Catalog, area: Rect, buf: &mut Buffer) {
+fn render_theme_edit(
+    dialog: &Dialog,
+    theme: &Theme,
+    catalog: &Catalog,
+    area: Rect,
+    buf: &mut Buffer,
+) {
     let width = area.width.clamp(40, 56);
     let height = (THEME_EDIT_SLOTS.len() as u16 + 4).min(area.height.saturating_sub(2).max(12));
     let x = area.x + area.width.saturating_sub(width) / 2;
@@ -769,7 +795,11 @@ fn render_theme_edit(dialog: &Dialog, theme: &Theme, catalog: &Catalog, area: Re
         .borders(Borders::ALL)
         .border_style(border)
         .title(Span::styled(
-            format!(" {} · {} ", catalog.t("theme_edit.title"), dialog.theme_edit_name),
+            format!(
+                " {} · {} ",
+                catalog.t("theme_edit.title"),
+                dialog.theme_edit_name
+            ),
             selected,
         ))
         .style(menu);
@@ -906,7 +936,11 @@ fn render_pick_list(
         let Some((value, label)) = dialog.list_items.get(idx) else {
             break;
         };
-        let mark = if idx == dialog.list_cursor { "►" } else { " " };
+        let mark = if idx == dialog.list_cursor {
+            "►"
+        } else {
+            " "
+        };
         let cur = idx == dialog.list_cursor;
         let line = format!(" {mark} {label}  ({value})");
         buf.set_line(

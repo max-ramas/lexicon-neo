@@ -176,7 +176,6 @@ impl WikiPanel {
             WikiTab::Tags => self.tags.iter().map(|(_, h)| h.len()).sum(),
         }
     }
-
 }
 
 fn scan_wiki(root: &Path, note_stem: &str) -> (Vec<WikiHit>, Vec<(String, Vec<WikiHit>)>) {

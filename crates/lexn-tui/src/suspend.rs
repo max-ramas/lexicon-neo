@@ -125,9 +125,8 @@ fn prepare_shell() -> io::Result<ShellPrep> {
 fn prepare_zsh(shell: &str) -> io::Result<ShellPrep> {
     let dir = temp_workdir("zsh")?;
     let rc = dir.join(".zshrc");
-    let user_zdot = std::env::var("ZDOTDIR").unwrap_or_else(|_| {
-        std::env::var("HOME").unwrap_or_else(|_| ".".into())
-    });
+    let user_zdot = std::env::var("ZDOTDIR")
+        .unwrap_or_else(|_| std::env::var("HOME").unwrap_or_else(|_| ".".into()));
     // Source the user's rc first, then bind Ctrl+O → exit (toggle return).
     let body = format!(
         "[[ -f {user}/.zshrc ]] && source {user}/.zshrc\n\
@@ -174,11 +173,7 @@ fn prepare_fish(shell: &str) -> io::Result<ShellPrep> {
     fs::write(&rc, "bind \\co 'exit' 2>/dev/null\n")?;
     Ok(ShellPrep {
         program: shell.into(),
-        args: vec![
-            "-i".into(),
-            "-C".into(),
-            format!("source {}", rc.display()),
-        ],
+        args: vec!["-i".into(), "-C".into(), format!("source {}", rc.display())],
         envs: Vec::new(),
         cleanup: vec![rc, dir],
     })

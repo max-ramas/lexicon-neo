@@ -41,7 +41,10 @@ pub enum AlignKind {
 }
 
 pub fn wrap_or_unwrap(s: &str, left: &str, right: &str) -> String {
-    if let Some(inner) = s.strip_prefix(left).and_then(|rest| rest.strip_suffix(right)) {
+    if let Some(inner) = s
+        .strip_prefix(left)
+        .and_then(|rest| rest.strip_suffix(right))
+    {
         inner.to_string()
     } else {
         format!("{left}{s}{right}")

@@ -59,7 +59,10 @@ pub fn mode_octal(mode: u32) -> String {
 /// Parse dialog input like `755`, `0755`, or `0o755`.
 pub fn parse_octal_mode(s: &str) -> Option<u32> {
     let t = s.trim();
-    let t = t.strip_prefix("0o").or_else(|| t.strip_prefix("0O")).unwrap_or(t);
+    let t = t
+        .strip_prefix("0o")
+        .or_else(|| t.strip_prefix("0O"))
+        .unwrap_or(t);
     if t.is_empty() || t.len() > 4 {
         return None;
     }

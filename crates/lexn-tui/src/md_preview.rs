@@ -430,7 +430,11 @@ mod tests {
     #[test]
     fn strips_heading_markers() {
         let lines = render_markdown("# Hello\n\n**bold** and *it*\n", 50);
-        let plain: String = lines.iter().map(|l| l.plain()).collect::<Vec<_>>().join("\n");
+        let plain: String = lines
+            .iter()
+            .map(|l| l.plain())
+            .collect::<Vec<_>>()
+            .join("\n");
         assert!(plain.contains("Hello"), "{plain}");
         assert!(!plain.contains('#'), "{plain}");
         assert!(plain.contains("bold"), "{plain}");
@@ -450,7 +454,11 @@ mod tests {
     #[test]
     fn list_uses_bullets() {
         let lines = render_markdown("- one\n- two\n", 20);
-        let plain = lines.iter().map(|l| l.plain()).collect::<Vec<_>>().join("\n");
+        let plain = lines
+            .iter()
+            .map(|l| l.plain())
+            .collect::<Vec<_>>()
+            .join("\n");
         assert!(plain.contains('•'), "{plain}");
         assert!(plain.contains("one"), "{plain}");
         assert!(!plain.contains("- one"), "{plain}");

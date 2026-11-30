@@ -104,11 +104,17 @@ mod tests {
     #[test]
     fn ctrl_b_bold_in_md_else_falls_through() {
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::CONTROL, KeyCode::Char('b')), ctx(true, false, false, false)),
+            resolve_markup_chord(
+                key(KeyModifiers::CONTROL, KeyCode::Char('b')),
+                ctx(true, false, false, false)
+            ),
             Some(Action::MarkupBold)
         );
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::CONTROL, KeyCode::Char('b')), ctx(false, false, false, false)),
+            resolve_markup_chord(
+                key(KeyModifiers::CONTROL, KeyCode::Char('b')),
+                ctx(false, false, false, false)
+            ),
             None
         );
     }
@@ -116,15 +122,24 @@ mod tests {
     #[test]
     fn tab_at_bol_stays_indent_without_selection() {
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::NONE, KeyCode::Tab), ctx(true, false, false, true)),
+            resolve_markup_chord(
+                key(KeyModifiers::NONE, KeyCode::Tab),
+                ctx(true, false, false, true)
+            ),
             None
         );
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::NONE, KeyCode::Tab), ctx(true, false, true, true)),
+            resolve_markup_chord(
+                key(KeyModifiers::NONE, KeyCode::Tab),
+                ctx(true, false, true, true)
+            ),
             Some(Action::MarkupItalic)
         );
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::NONE, KeyCode::Tab), ctx(true, true, false, true)),
+            resolve_markup_chord(
+                key(KeyModifiers::NONE, KeyCode::Tab),
+                ctx(true, true, false, true)
+            ),
             Some(Action::MarkupItalic)
         );
     }
@@ -132,7 +147,10 @@ mod tests {
     #[test]
     fn ctrl_i_at_bol_inserts_tab_in_md_source() {
         assert_eq!(
-            resolve_markup_chord(key(KeyModifiers::CONTROL, KeyCode::Char('i')), ctx(true, false, false, true)),
+            resolve_markup_chord(
+                key(KeyModifiers::CONTROL, KeyCode::Char('i')),
+                ctx(true, false, false, true)
+            ),
             Some(Action::InsertTab)
         );
     }

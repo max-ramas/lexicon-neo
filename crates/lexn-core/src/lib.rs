@@ -11,17 +11,17 @@ mod undo;
 mod wiki;
 
 pub use blocks::BlockFragment;
-pub use paragraph::{
-    center_line, justify_line, justify_paragraph, left_align_line, reflow_paragraph,
-    right_align_line,
-};
 pub use boxdraw::{
     BoxStroke, join as box_join, join_from_neighbors, join_with_stroke,
     neighbor_connects_from_east, neighbor_connects_from_north, neighbor_connects_from_south,
     neighbor_connects_from_west,
 };
-pub use document::{replace_ci, Cursor, Document, MAX_OPEN_DOCS, PendingEdit};
+pub use document::{Cursor, Document, MAX_OPEN_DOCS, PendingEdit, replace_ci};
 pub use markup::{MarkupAttr, MarkupSpan, MarkupSpans};
+pub use paragraph::{
+    center_line, justify_line, justify_paragraph, left_align_line, reflow_paragraph,
+    right_align_line,
+};
 pub use pocket::Pocket;
 pub use selection::{BlockMode, Selection, SelectionKind};
 pub use undo::{EditOp, UndoStack};

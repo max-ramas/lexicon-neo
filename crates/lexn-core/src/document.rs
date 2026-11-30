@@ -452,11 +452,7 @@ impl Document {
             return Some(r);
         }
         let (a, b) = self.word_byte_range_at(self.cursor.byte)?;
-        if a < b {
-            Some(a..b)
-        } else {
-            None
-        }
+        if a < b { Some(a..b) } else { None }
     }
 
     pub fn toggle_block_mode(&mut self) {
@@ -567,7 +563,9 @@ impl Document {
             return;
         };
         let b = if end + 1 < n {
-            self.line_byte_range(end + 1).map(|(s, _)| s).unwrap_or(self.len_bytes())
+            self.line_byte_range(end + 1)
+                .map(|(s, _)| s)
+                .unwrap_or(self.len_bytes())
         } else {
             self.len_bytes()
         };

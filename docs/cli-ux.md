@@ -1,0 +1,20 @@
+# CLI UX — golden rule
+
+`lexn` follows the MS-DOS axiom: **launch into a living screen**, not a help wall.
+
+| Invocation | Behavior |
+|------------|----------|
+| `lexn` on an interactive TTY | TUI + **file manager** over an empty untitled buffer |
+| *(in FM)* Space | Quick Look preview (PgUp/PgDn / Alt+↑↓ scroll) |
+| *(in FM)* Enter on ≥1 MiB / image / binary | Confirm Y/N · ←/→ · ↑/↓ keep browsing |
+| `lexn file.md a.rs …` | TUI with those files (max 10) |
+| `cmd \| lexn` | Read stdin into an untitled buffer, reclaim `/dev/tty`, open TUI |
+| `lexn -h` / `--help` / `-?` | Print flag help — **only** when asked |
+| `lexn --list-themes` | Batch: list themes, no TUI |
+| `lexn --to-md old.lex` | Batch converter slot (Phase 4), no TUI |
+
+Automation and scripts use explicit flags. Humans get the editor immediately.
+
+## Pipe + TTY reclaim
+
+After consuming a redirected stdin, Unix builds reopen the controlling terminal on fd 0 (`/dev/tty`) so crossterm can read keys. Windows relies on the Console API (best-effort).

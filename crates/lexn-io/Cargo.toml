@@ -1,0 +1,18 @@
+[package]
+name = "lexn-io"
+description = "UTF-8 and legacy .lex codecs for lexn"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "../../README.md"
+keywords = ["lex", "codec", "utf8"]
+categories = ["encoding", "text-editors"]
+
+[dependencies]
+encoding_rs = "0.8"
+lexn-core = { workspace = true }
+thiserror = { workspace = true }

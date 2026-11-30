@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lexn",
+    "crates/lexn-core",
+    "crates/lexn-tui",
+    "crates/lexn-highlight",
+    "crates/lexn-io",
+    "crates/lexn-i18n",
+]
+default-members = ["crates/lexn"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/max-ramas/lexicon-neo"
+homepage = "https://rms-ds.com"
+authors = ["Maksim Ramzaev <max@rms-ds.com>"]
+rust-version = "1.85"
+
+[workspace.dependencies]
+# version + path so `cargo publish -p …` resolves crates.io deps while local builds stay path-linked
+lexn-core = { path = "crates/lexn-core", version = "0.1.0" }
+lexn-tui = { path = "crates/lexn-tui", version = "0.1.0" }
+lexn-highlight = { path = "crates/lexn-highlight", version = "0.1.0" }
+lexn-io = { path = "crates/lexn-io", version = "0.1.0" }
+lexn-i18n = { path = "crates/lexn-i18n", version = "0.1.0" }
+
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+pulldown-cmark = "0.13.6"
+ropey = "1.6"
+ratatui = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+unicode-width = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

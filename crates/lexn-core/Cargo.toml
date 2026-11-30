@@ -1,0 +1,16 @@
+[package]
+name = "lexn-core"
+description = "Document model, selections, pocket, and undo for lexn"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "../../README.md"
+keywords = ["editor", "rope", "lexicon"]
+categories = ["text-editors"]
+
+[dependencies]
+ropey = { workspace = true }

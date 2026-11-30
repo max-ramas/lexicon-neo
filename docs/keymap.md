@@ -1,0 +1,31 @@
+# Keymap / Action registry
+
+Two chord families share one [`Action`](../crates/lexn-tui/src/action.rs) enum via [`Keymap`](../crates/lexn-tui/src/keymap.rs):
+
+| Family | Examples | Notes |
+|--------|----------|--------|
+| Modern | Ctrl+S/Z/Y/Q/C/X/V, Ctrl+E explorer, Ctrl+O shell suspend, Ctrl+F find, Ctrl+R grep, Ctrl+J goto, Ctrl+] wikilink | Default profile for newcomers |
+| Classic Lexicon | F3/Shift+F3/F4 select; Ctrl+F3 cut; Ctrl+F4 / Shift+F4 paste; Alt+F6…F8 align; F8 center | Muscle memory; same `Action` registry |
+| Shared | Alt+F1…F4 markup; Alt+1…9 windows; Alt+F9 maximize; Ctrl+F8 reflow; Ctrl+Shift+L/R/J/E align; Ctrl+` code | Both profiles |
+| Markdown chords | Ctrl/Cmd+B/I/U/E (contextual); Tab/Ctrl+I → italic if selection or MD view, else Tab at BOL | App `contextual_markup_chord`; wiki stays on Ctrl+B outside `.md` |
+| Prefix | Ctrl+K, then letter | Chord wait; F-bar → `ctrlk` layer (`L` = keymap picker) |
+
+Profile is stored in `~/.config/lexn/config.json` as `keymap: "modern" | "classic"` (plus `wrap_width`, default 80). Switch via **View → Keymap…** or **Ctrl+K L**.
+
+Modal priority: help → dialog → wiki → grep → diff → Lotus menu → explorer → editor.
+
+## F1–F10 strip
+
+Bottom row labels follow [`ModifierLayer`](../crates/lexn-tui/src/keymap.rs) and the active profile:
+
+- **base** — default F actions (F10 = Lotus menu); classic uses `fkey.classic.*`
+- **alt** — hold Alt (modern: gutter/syntax/theme; classic: bold/italic/underline/code)
+- **shift** — hold Shift (Shift+F8 = center line in modern)
+- **ctrlk** — after Ctrl+K, awaiting second key
+
+UI never branches on raw key codes for commands; it calls `keymap.resolve` → `app.dispatch(Action)`.
+
+## Lotus menu
+
+F10 or Esc toggles the top Lotus menu. Arrows navigate; Enter activates; Esc/F10 closes.
+Window menu lists open buffers (Alt+digit jumps the same list).

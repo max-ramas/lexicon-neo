@@ -1,0 +1,18 @@
+/target
+**/*.rs.bk
+.DS_Store
+/*.lex
+.idea/
+.vscode/
+
+# RMS Memory Agent Rules
+/.cursorrules
+/.windsurfrules
+/.clinerules
+/.rules
+/.github/copilot-instructions.md
+/AGENT.md
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.zed/assistant.md

@@ -1,0 +1,20 @@
+{
+  "name": "lexicon-blue",
+  "background": "blue",
+  "foreground": "white",
+  "styles": {
+    "default": { "fg": "white" },
+    "keyword": { "fg": "yellow", "bold": true },
+    "string": { "fg": "brightgreen" },
+    "comment": { "fg": "brightblack", "italic": true },
+    "function": { "fg": "brightcyan" },
+    "number": { "fg": "brightmagenta" },
+    "gutter": { "fg": "brightblue", "bg": "blue" },
+    "gutter_current": { "fg": "brightyellow", "bg": "blue", "bold": true },
+    "selection": { "fg": "black", "bg": "cyan" },
+    "status_bar": { "fg": "black", "bg": "cyan" },
+    "menu": { "fg": "black", "bg": "white" },
+    "menu_selected": { "fg": "white", "bg": "blue", "bold": true },
+    "border": { "fg": "cyan" }
+  }
+}

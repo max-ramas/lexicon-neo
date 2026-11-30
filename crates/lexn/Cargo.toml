@@ -1,0 +1,42 @@
+[package]
+name = "lexn"
+description = "Lexicon Neo — modern editor with classic Lexicon UX"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "../../README.md"
+keywords = ["editor", "tui", "lexicon", "far", "terminal"]
+categories = ["command-line-utilities", "text-editors", "development-tools"]
+
+[[bin]]
+name = "lexn"
+path = "src/main.rs"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.tar.gz"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[features]
+default = ["tree-sitter"]
+tree-sitter = ["lexn-highlight/tree-sitter"]
+syntect = ["lexn-highlight/syntect"]
+full = ["tree-sitter", "syntect"]
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+crossterm = { workspace = true }
+lexn-core = { workspace = true }
+lexn-highlight = { workspace = true }
+lexn-i18n = { workspace = true }
+lexn-io = { workspace = true }
+lexn-tui = { workspace = true }
+ratatui = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

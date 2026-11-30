@@ -179,6 +179,17 @@ lexn --version
 
 Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style) — attaches them to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 
+### Upgrading, rollback and signatures
+
+`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). The macOS `.pkg` and Windows installers are **not code-signed yet**, so the system will warn about them.
+
+## Your data
+
+- **`.lex` encodings:** detected on open (CP866 / UTF-8), chosen on Save as, changed with `Ctrl+K N`, forced with `--encoding cp866|cp1251|utf8`. Text that does not fit the encoding is never silently replaced.
+- **Questions before loss:** a file changed outside lexn, an existing Save as target, copy/move over existing files and project-wide replace all ask first.
+- **Recovery:** unsaved buffers are copied to `~/.config/lexn/recovery/` and offered back after a crash or a closed terminal.
+- **Sessions** live in `~/.config/lexn/sessions/`; nothing is written into your projects.
+
 ## Docs
 
 | Doc | Topic |

@@ -24,6 +24,14 @@ use lexn_i18n::Lang;
 use lexn_io::LexEncoding;
 use lexn_tui::{App, run};
 
+/// Same product, developer and site lines as the About card.
+const BANNER: &str = concat!(
+    "lexn — Lexicon Neo\n",
+    "RMS Digital Services · https://rms-ds.com\n",
+    "Version: ",
+    env!("CARGO_PKG_VERSION"),
+);
+
 const AFTER_HELP: &str = "\
 Examples:
   lexn                      Open empty TUI (interactive terminal)
@@ -44,12 +52,13 @@ fn parse_encoding(value: &str) -> Result<LexEncoding, String> {
 #[derive(Debug, Parser)]
 #[command(
     name = "lexn",
-    version,
-    about = "Lexicon Neo — modern editor with classic Lexicon UX",
+    before_help = BANNER,
+    about = "A desktop-style text editor and file manager for the terminal.",
     after_help = AFTER_HELP,
     // Bare `lexn` must open TUI, not help (DOS axiom).
     arg_required_else_help = false,
-    disable_help_flag = true
+    disable_help_flag = true,
+    disable_version_flag = true
 )]
 struct Cli {
     /// Print help (`-h`, `--help`, `-?`)
@@ -61,6 +70,10 @@ struct Cli {
         global = true
     )]
     help: (),
+
+    /// Print product and version (`-V`, `--version`)
+    #[arg(short = 'V', long = "version")]
+    version: bool,
 
     /// Files to open in the TUI (up to 10)
     files: Vec<PathBuf>,
@@ -94,6 +107,11 @@ fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
     // --- batch / non-TUI modes only when explicitly requested ---
+    if cli.version {
+        println!("{BANNER}");
+        return Ok(());
+    }
+
     if cli.list_themes {
         for t in BuiltinTheme::all() {
             println!("{}", t.id());
@@ -164,4 +182,32 @@ fn main() -> anyhow::Result<()> {
 
     run(app)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn help_and_version_carry_the_brand_block() {
+        let help = Cli::command().render_help().to_string();
+        assert!(help.starts_with(BANNER), "{help}");
+        assert!(help.contains("Usage: lexn"));
+        for flag in ["-V", "--version", "-?"] {
+            let parsed = Cli::try_parse_from(["lexn", flag]);
+            match flag {
+                "-?" => {
+                    assert!(parsed.is_err_and(|e| e.kind() == clap::error::ErrorKind::DisplayHelp))
+                }
+                _ => assert!(parsed.unwrap().version),
+            }
+        }
+    }
+
+    #[test]
+    fn bare_invocation_is_not_help() {
+        let cli = Cli::try_parse_from(["lexn"]).unwrap();
+        assert!(!cli.version && cli.files.is_empty());
+    }
 }

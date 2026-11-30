@@ -8,7 +8,7 @@ Two chord families share one [`Action`](../crates/lexn-tui/src/action.rs) enum v
 | Classic Lexicon | F3/Shift+F3/F4 select; Ctrl+F3 cut; Ctrl+F4 / Shift+F4 paste; Alt+F6…F8 align; F8 center | Muscle memory; same `Action` registry |
 | Shared | Alt+F1…F4 markup; Alt+1…9 windows; Alt+F9 maximize; Ctrl+F8 reflow; Ctrl+Shift+L/R/J/E align; Ctrl+` code | Both profiles |
 | Markdown chords | Ctrl/Cmd+B/I/U/E (contextual); Tab/Ctrl+I → italic if selection or MD view, else Tab at BOL | App `contextual_markup_chord`; wiki stays on Ctrl+B outside `.md` |
-| Prefix | Ctrl+K, then letter | Chord wait; F-bar → `ctrlk` layer (`L` = keymap picker) |
+| Prefix | Ctrl+K, then letter | Chord wait; F-bar → `ctrlk` layer (`L` = keymap picker, `N` = `.lex` encoding, `I` = toggle execute bit) |
 
 Profile is stored in `~/.config/lexn/config.json` as `keymap: "modern" | "classic"` (plus `wrap_width`, default 80). Switch via **View → Keymap…** or **Ctrl+K L**.
 

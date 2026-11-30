@@ -10,7 +10,24 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Added
 - `lexn --check-update`: asks the RMS update center for a newer release and verifies its signature (never runs on its own; `LEXN_NO_UPDATE_CHECK=1` disables it)
 
+- `.lex` encoding choice: on Save as, reopen / convert (`Ctrl+K N`), `--encoding`
+- Crash recovery of unsaved buffers; terminal restored after a panic; SIGHUP / SIGTERM handled
+- Confirmation before overwriting files changed outside lexn, on Save as, copy / move, and project replace
+- Branded `--help` and `--version`
+- `SECURITY.md`
+
+### Changed
+- Case-insensitive search works for any alphabet, not only ASCII
+- Project replace covers every matching file (the 200-hit limit is for the list only)
+- Sessions are stored in `~/.config/lexn/sessions/`, no longer in `<project>/.lexn/`
+- Toggle execute bit moved to `Ctrl+K I` (`Ctrl+K X` was already "pocket cut")
+- Release workflow: pinned actions and tools, `--locked` builds, dependency audit, signed manifest only for complete builds
+
 ### Fixed
+- `.lex`: no `&#NNNN;` text on save; literal 0xFF read correctly; a `.bak` is kept when unknown commands would be lost
+- Saving keeps hard links and, where permitted, the file owner
+- Git markers no longer run repository clean filters
+- `--theme` / `--lang` win over a restored session; files beyond the 10-buffer limit are reported
 - Saving keeps file permissions and symlinks, and never removes the original before the new content is in place
 - File manager: copying a file onto itself no longer empties it; copying a folder into itself is refused; symlinks stay symlinks and failures are reported
 - `lexn newfile.md` opens an empty buffer instead of failing

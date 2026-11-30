@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 /// - existing permissions are kept (a `0600` file stays `0600`, scripts stay executable);
 /// - a symlink is followed: its target is rewritten and the link survives;
 /// - hard links keep pointing at the file, and the owner is kept where permitted.
+///
 /// Extended attributes and ACLs are not carried over.
 pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     let target = resolve_symlinks(path)?;

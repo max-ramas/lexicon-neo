@@ -21,7 +21,6 @@ add() { # add <platform/arch/format> <rustc-target> <ext>
 add linux/amd64/tar.gz   x86_64-unknown-linux-gnu  tar.gz
 add linux/arm64/tar.gz   aarch64-unknown-linux-gnu tar.gz
 add darwin/arm64/tar.gz  aarch64-apple-darwin      tar.gz
-add darwin/amd64/tar.gz  x86_64-apple-darwin       tar.gz
 add windows/amd64/zip    x86_64-pc-windows-msvc    zip
 
 [[ ${#args[@]} -gt 0 ]] || { echo "no archives found in $ART" >&2; exit 1; }

@@ -34,7 +34,6 @@ Tag `v*` → `.github/workflows/release.yml`:
 | `lexn_<ver>_x86_64-unknown-linux-gnu.tar.gz` | Linux x86_64 |
 | `lexn_<ver>_aarch64-unknown-linux-gnu.tar.gz` | Linux aarch64 |
 | `lexn_<ver>_aarch64-apple-darwin.tar.gz` | macOS Apple Silicon |
-| `lexn_<ver>_x86_64-apple-darwin.tar.gz` | macOS Intel |
 | `lexn_<ver>_x86_64-pc-windows-msvc.zip` | Windows x64 |
 | `release.json` + `.minisig` | RMS update center (product `lexn`) |
 

@@ -76,12 +76,8 @@ jobs:
               "target": "aarch64-apple-darwin",
               "archive_ext": "tar.gz",
             },
-            {
-              "id": "macos-x64",
-              "os": "macos-13",
-              "target": "x86_64-apple-darwin",
-              "archive_ext": "tar.gz",
-            },
+            # macOS Intel omitted: GH macos-13 queues are unreliable; brew tap
+            # already odie's intel. Re-add when a stable x86_64 runner exists.
             {
               "id": "windows",
               "os": "windows-latest",

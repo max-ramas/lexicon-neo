@@ -362,12 +362,17 @@ jobs:
           if (-not $env:VERSION) { throw "VERSION is empty" }
           $msiVersion = ($env:VERSION -split '[-+]')[0]
           dotnet tool install --global wix --version 5.0.2
-          $candidates = @(
+          # Do not index a filtered pipeline into [0]: a single match is a string,
+          # so [0] becomes the first character ("t"), not the path.
+          $binPath = $null
+          foreach ($cand in @(
             "target\release\lexn.exe",
-            "$env:CARGO_TARGET_DIR\release\lexn.exe"
-          ) | Where-Object { $_ -and (Test-Path $_) }
-          if (-not $candidates) { throw "lexn.exe not found for MSI packaging" }
-          $bin = (Resolve-Path $candidates[0]).Path
+            "target\$($env:TARGET)\release\lexn.exe"
+          )) {
+            if (Test-Path $cand) { $binPath = $cand; break }
+          }
+          if (-not $binPath) { throw "lexn.exe not found for MSI packaging" }
+          $bin = (Resolve-Path $binPath).Path
           wix build -arch x64 -d Version=$msiVersion -d BinPath=$bin `
             -o "lexn_$($env:VERSION)_$($env:TARGET).msi" packaging\windows\lexn.wxs
           if ($LASTEXITCODE -ne 0) { throw "wix build failed" }

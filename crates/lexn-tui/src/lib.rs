@@ -22,6 +22,7 @@ mod md_preview;
 mod menu;
 mod paint;
 mod path_shorten;
+mod recovery;
 mod session;
 mod soft_wrap;
 mod suspend;

@@ -7,6 +7,7 @@ mod markup;
 mod paragraph;
 mod pocket;
 mod selection;
+mod text;
 mod undo;
 mod wiki;
 
@@ -16,7 +17,7 @@ pub use boxdraw::{
     neighbor_connects_from_east, neighbor_connects_from_north, neighbor_connects_from_south,
     neighbor_connects_from_west,
 };
-pub use document::{Cursor, Document, MAX_OPEN_DOCS, PendingEdit, replace_ci};
+pub use document::{Cursor, Document, MAX_OPEN_DOCS, PendingEdit};
 pub use markup::{MarkupAttr, MarkupSpan, MarkupSpans};
 pub use paragraph::{
     center_line, justify_line, justify_paragraph, left_align_line, reflow_paragraph,
@@ -24,5 +25,6 @@ pub use paragraph::{
 };
 pub use pocket::Pocket;
 pub use selection::{BlockMode, Selection, SelectionKind};
+pub use text::{LexEncoding, find_ci, replace_ci, stable_hash};
 pub use undo::{EditOp, UndoStack};
 pub use wiki::{Tag, WikiLink, find_tags, find_wikilinks, link_at};

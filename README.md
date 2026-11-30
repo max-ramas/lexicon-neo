@@ -33,6 +33,18 @@ Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/media/lexn-demo.gif" alt="lexn demo" width="900">
+</p>
+
+| | |
+| --- | --- |
+| ![Editor with syntax highlighting and git markers](docs/media/editor.png)<br><sub>Editor with syntax highlighting and git markers</sub> | ![Markdown preview](docs/media/markdown.png)<br><sub>Markdown preview</sub> |
+| ![File manager with Quick Look](docs/media/files.png)<br><sub>File manager with Quick Look</sub> | ![Theme picker](docs/media/themes.png)<br><sub>Theme picker</sub> |
+| ![Lotus menu](docs/media/menu.png)<br><sub>Lotus menu</sub> |  |
+
 ## Why
 
 You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers, dual-pane file manager, multi-window buffers, pocket clipboard, Markdown view, themes, and a modern/classic keymap — without leaving the terminal.
@@ -113,7 +125,7 @@ Modern and classic chords share one Action registry — full map in [docs/keymap
 |-----|--------|
 | F10 / Esc | Lotus menu (click titles / items; wheel scrolls the open menu; Window lists buffers) |
 | F1 | Help (scrollable); Help → About for version / RMS |
-| F2 / Ctrl+E | File manager (tree; type to fuzzy) |
+| F2 / Ctrl+E (in Markdown, Ctrl+E formats code) | File manager (tree; type to fuzzy) |
 | Ctrl+O | Toggle shell (MC/FAR; Ctrl+O again / `exit` / Ctrl+D to return) |
 | Insert / Ctrl+T · F5–F8 | FM: mark · copy · ren/mov · mkdir · delete (Ctrl+A = chmod) |
 | Space · Ctrl+F3 · ↑↓ in QL | FM: Quick Look (dir size) · cycle sort · preview scroll (⌥/⌃↑↓ page) |
@@ -178,6 +190,17 @@ lexn --version
 ```
 
 Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style) — attaches them to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
+
+### Upgrading, rollback and signatures
+
+`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). The macOS `.pkg` and Windows installers are **not code-signed yet**, so the system will warn about them.
+
+## Your data
+
+- **`.lex` encodings:** detected on open (CP866 / UTF-8), chosen on Save as, changed with `Ctrl+K N`, forced with `--encoding cp866|cp1251|utf8`. Text that does not fit the encoding is never silently replaced.
+- **Questions before loss:** a file changed outside lexn, an existing Save as target, copy/move over existing files and project-wide replace all ask first.
+- **Recovery:** unsaved buffers are copied to `~/.config/lexn/recovery/` and offered back after a crash or a closed terminal.
+- **Sessions** live in `~/.config/lexn/sessions/`; nothing is written into your projects.
 
 ## Docs
 

@@ -33,6 +33,18 @@
 
 ---
 
+## Скриншоты
+
+<p align="center">
+  <img src="docs/media/lexn-demo.gif" alt="lexn demo" width="900">
+</p>
+
+| | |
+| --- | --- |
+| ![Редактор: подсветка синтаксиса и метки git](docs/media/editor.png)<br><sub>Редактор: подсветка синтаксиса и метки git</sub> | ![Просмотр Markdown](docs/media/markdown.png)<br><sub>Просмотр Markdown</sub> |
+| ![Файл-менеджер и быстрый просмотр](docs/media/files.png)<br><sub>Файл-менеджер и быстрый просмотр</sub> | ![Выбор темы](docs/media/themes.png)<br><sub>Выбор темы</sub> |
+| ![Меню в стиле Lotus](docs/media/menu.png)<br><sub>Меню в стиле Lotus</sub> |  |
+
 ## Зачем
 
 TUI, который ведёт себя как небольшой десктопный комплект: меню Lotus, слои F-клавиш, двухпанельный FM, мультиокна, карман, Markdown-вид, темы и раскладки modern/classic — не покидая терминал.
@@ -109,7 +121,7 @@ cargo run -p lexicon-neo -- --help
 |---------|----------|
 | F10 / Esc | Меню Lotus (клик + колёсико по пунктам) |
 | F1 | Справка; About — версия / RMS |
-| F2 / Ctrl+E | Файловый менеджер |
+| F2 / Ctrl+E (в Markdown Ctrl+E оформляет код) | Файловый менеджер |
 | Ctrl+O | Shell (как в MC/FAR; повтор / `exit` / Ctrl+D — назад) |
 | Insert / Ctrl+T · F5–F8 | FM: метка · копирование · переименование · mkdir · удаление |
 | Space · Ctrl+F3 | Quick Look · сортировка |
@@ -137,6 +149,17 @@ lexn --version
 ```
 
 Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс `release.json` при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
+
+### Обновление, откат и подписи
+
+`lexn --check-update` сообщает, вышла ли новая версия; обновляйтесь тем же способом, каким ставили. Откат — установка прошлой версии (`cargo install lexicon-neo --version X.Y.Z --locked` или старый файл из [Releases](https://github.com/max-ramas/lexicon-neo/releases)). Установщики macOS `.pkg` и Windows **пока не подписаны**, система об этом предупредит.
+
+## Ваши данные
+
+- **Кодировки `.lex`:** определяются при открытии (CP866 / UTF-8), выбираются при «Сохранить как», меняются по `Ctrl+K N`, задаются ключом `--encoding cp866|cp1251|utf8`. Символы, не помещающиеся в кодировку, молча не заменяются.
+- **Вопрос перед потерей:** файл, изменённый вне lexn, существующий файл при «Сохранить как», копирование и перенос поверх существующих файлов и замена по проекту — сначала спрашивают.
+- **Восстановление:** несохранённые буферы копируются в `~/.config/lexn/recovery/` и предлагаются после сбоя или закрытого терминала.
+- **Сессии** лежат в `~/.config/lexn/sessions/`; в ваши проекты ничего не пишется.
 
 ## Документация
 

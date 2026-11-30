@@ -87,18 +87,32 @@ impl GrepOverlay {
         }
     }
 
-    /// Unique hit paths (sorted).
-    pub fn unique_hit_paths(&self) -> Vec<PathBuf> {
-        let mut paths: Vec<PathBuf> = self.hits.iter().map(|h| h.path.clone()).collect();
-        paths.sort();
-        paths.dedup();
-        paths
+    /// Every file under the root that contains the query, without the display cap:
+    /// `(path, matches)`.
+    pub fn replace_targets(&self) -> Vec<(PathBuf, usize)> {
+        let q = self.query.trim();
+        let mut out = Vec::new();
+        if q.len() >= 2 {
+            walk_text_files(&self.root, &mut |path, text| {
+                let count = lexn_core::replace_ci(text, q, "").1;
+                if count > 0 {
+                    out.push((path.to_path_buf(), count));
+                }
+                true
+            });
+        }
+        out.sort();
+        out
     }
 
     /// Replace on disk for paths **not** in the open-buffer set.
     /// Returns (files_touched, replacements). Open buffers are skipped (caller updates them).
     /// Returns `(files_ok, replacements, permission_denied_or_io_fails)`.
-    pub fn replace_all_on_disk(&self, skip: &[PathBuf]) -> (usize, usize, usize) {
+    pub fn replace_all_on_disk(
+        &self,
+        paths: &[PathBuf],
+        skip: &[PathBuf],
+    ) -> (usize, usize, usize) {
         let q = self.query.trim();
         if q.len() < 2 {
             return (0, 0, 0);
@@ -106,11 +120,11 @@ impl GrepOverlay {
         let mut files = 0usize;
         let mut total = 0usize;
         let mut failed = 0usize;
-        for path in self.unique_hit_paths() {
-            if skip.iter().any(|p| p == &path) {
+        for path in paths {
+            if skip.iter().any(|p| p == path) {
                 continue;
             }
-            let text = match fs::read_to_string(&path) {
+            let text = match fs::read_to_string(path) {
                 Ok(t) => t,
                 Err(_) => {
                     failed += 1;
@@ -121,7 +135,7 @@ impl GrepOverlay {
             if n == 0 {
                 continue;
             }
-            match lexn_io::write_atomic(&path, new_text.as_bytes()) {
+            match lexn_io::write_atomic(path, new_text.as_bytes()) {
                 Ok(()) => {
                     files += 1;
                     total += n;
@@ -171,56 +185,58 @@ impl GrepOverlay {
     }
 }
 
-fn search_project(root: &Path, query: &str, out: &mut Vec<GrepHit>) {
-    let q_lower = query.to_ascii_lowercase();
+/// Visit text files under `root` until `visit` returns `false`.
+fn walk_text_files(root: &Path, visit: &mut dyn FnMut(&Path, &str) -> bool) {
     let mut stack = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        if out.len() >= MAX_HITS {
-            break;
-        }
         let Ok(entries) = fs::read_dir(&dir) else {
             continue;
         };
         for entry in entries.flatten() {
-            if out.len() >= MAX_HITS {
-                break;
-            }
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-                if SKIP_DIRS.contains(&name.as_str()) || name.starts_with('.') {
-                    continue;
-                }
-                stack.push(path);
-                continue;
-            }
-            if !looks_textish(&path) {
-                continue;
-            }
-            let Ok(meta) = entry.metadata() else {
+            let Ok(file_type) = entry.file_type() else {
                 continue;
             };
-            if meta.len() > MAX_FILE_BYTES {
+            if file_type.is_dir() {
+                if !SKIP_DIRS.contains(&name.as_str()) && !name.starts_with('.') {
+                    stack.push(path);
+                }
+                continue;
+            }
+            // Symlinks are skipped: they may point outside the project.
+            if !file_type.is_file() || !looks_textish(&path) {
+                continue;
+            }
+            if !entry.metadata().is_ok_and(|m| m.len() <= MAX_FILE_BYTES) {
                 continue;
             }
             let Ok(text) = fs::read_to_string(&path) else {
                 continue;
             };
-            for (i, line) in text.lines().enumerate() {
-                if out.len() >= MAX_HITS {
-                    break;
-                }
-                if line.to_ascii_lowercase().contains(&q_lower) {
-                    let preview: String = line.chars().take(120).collect();
-                    out.push(GrepHit {
-                        path: path.clone(),
-                        line: i + 1,
-                        preview,
-                    });
-                }
+            if !visit(&path, &text) {
+                return;
             }
         }
     }
+}
+
+fn search_project(root: &Path, query: &str, out: &mut Vec<GrepHit>) {
+    walk_text_files(root, &mut |path, text| {
+        for (i, line) in text.lines().enumerate() {
+            if out.len() >= MAX_HITS {
+                return false;
+            }
+            if lexn_core::find_ci(line, query, 0).is_some() {
+                out.push(GrepHit {
+                    path: path.to_path_buf(),
+                    line: i + 1,
+                    preview: line.chars().take(120).collect(),
+                });
+            }
+        }
+        true
+    });
 }
 
 fn looks_textish(path: &Path) -> bool {

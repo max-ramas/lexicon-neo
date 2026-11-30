@@ -7,9 +7,12 @@
 | `lexn` on an interactive TTY | TUI + **file manager** over an empty untitled buffer |
 | *(in FM)* Space | Quick Look preview (PgUp/PgDn / Alt+↑↓ scroll) |
 | *(in FM)* Enter on ≥1 MiB / image / binary | Confirm Y/N · ←/→ · ↑/↓ keep browsing |
-| `lexn file.md a.rs …` | TUI with those files (max 10) |
+| `lexn file.md a.rs …` | TUI with those files (max 10, the rest are reported); a missing path is a new file |
 | `cmd \| lexn` | Read stdin into an untitled buffer, reclaim `/dev/tty`, open TUI |
-| `lexn -h` / `--help` / `-?` | Print flag help — **only** when asked |
+| `lexn -h` / `--help` / `-?` | Print flag help — **only** when asked (quote `'-?'` in zsh) |
+| `lexn -V` / `--version` | Brand block: product, developer, site, version |
+| `lexn --check-update` | Batch: is there a newer signed release? |
+| `lexn --encoding cp1251 old.lex` | Open (or convert with `--to-md`) in a given `.lex` encoding |
 | `lexn --list-themes` | Batch: list themes, no TUI |
 | `lexn --to-md old.lex` | Batch converter slot (Phase 4), no TUI |
 

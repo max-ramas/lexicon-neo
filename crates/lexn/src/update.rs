@@ -28,6 +28,8 @@ const MAX_RESPONSE_BYTES: u64 = 256 * 1024;
 const TRUSTED_KEYS: &[&str] = &[
     // rel-2026a: offline production key of the update center.
     "RWTzQ/pE7Yj4phFhGzE5d1fPXTUULnZzQYpeULlnjPSr/g0qrGFVrl3m",
+    // ci-lexn-2026a: signs lexn release manifests in GitHub Actions.
+    "RWTxzYrFLPr5MNRGMBEFtOE1tg0HvFoBt/JUHwrgZQAdME1tPP+5SEHj",
 ];
 
 #[derive(Debug, Deserialize)]

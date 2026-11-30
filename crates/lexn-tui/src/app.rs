@@ -1,7 +1,10 @@
 //! Application state and event loop — dispatches via Keymap → Action.
 
 use std::io::{self, Stdout, Write};
+use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crossterm::cursor::{Hide, Show};
@@ -46,6 +49,7 @@ use crate::menu::{
     BufferMenuItem, LotusMenu, MenuBar, MenuChecks, MenuDropdown, MenuEntry, WINDOW_MENU_IDX,
     dropdown_rect, menu_entries, menu_title_hit_ranges,
 };
+use crate::recovery::Recovery;
 use crate::session::Session;
 use crate::soft_wrap::{build_visual_rows, visual_row_index};
 use crate::widgets::{EditorView, FKeyBar, StatusBar};
@@ -117,7 +121,17 @@ pub struct App {
     last_view_h: usize,
     last_text_w: usize,
     session_path: PathBuf,
+    /// Question waiting for an answer in the open pick list.
+    pending: Option<Pending>,
+    /// A mouse answer finished the quit flow.
+    quit_requested: bool,
+    recovery: Recovery,
+    last_recovery: Instant,
 }
+
+#[path = "app_files.rs"]
+mod files;
+use files::{FmOp, Pending};
 
 impl App {
     pub fn new(docs: Vec<Document>, lang: Lang, theme_id: &str) -> Self {
@@ -182,6 +196,10 @@ impl App {
             last_view_h: 24,
             last_text_w: 80,
             session_path: PathBuf::new(),
+            pending: None,
+            quit_requested: false,
+            recovery: Recovery::new(Session::config_dir().join("recovery")),
+            last_recovery: Instant::now(),
         };
         app.session_path = Session::resolve_path(Some(&app.project_root()));
         app
@@ -527,6 +545,7 @@ impl App {
 
     /// Drain background jobs (explorer fuzzy index, wiki scan) without blocking UI.
     fn poll_background(&mut self) {
+        self.tick_recovery();
         if self.explorer.poll_index() {
             self.status_message = self.catalog.t("status.index_ready").into();
         }
@@ -551,50 +570,13 @@ impl App {
             self.status_message = self.catalog.t("dialog.quit_title").into();
             LoopControl::Continue
         } else {
-            self.save_session();
-            LoopControl::Quit
+            self.finish_quit()
         }
-    }
-
-    /// Save every dirty buffer that has a path; prompt Save-as for untitled.
-    fn quit_save_all(&mut self) -> LoopControl {
-        for i in 0..self.docs.len() {
-            if !self.docs[i].dirty {
-                continue;
-            }
-            let Some(p) = self.docs[i].path.clone() else {
-                continue;
-            };
-            match lio::save_path(&self.docs[i], &p) {
-                Ok(()) => {
-                    self.docs[i].dirty = false;
-                }
-                Err(e) => {
-                    self.active = i;
-                    self.rebind_highlighter();
-                    self.status_message = fs_perm::describe_lio(&self.catalog, &e, Some(&p));
-                    return LoopControl::Continue;
-                }
-            }
-        }
-        if let Some(i) = self.docs.iter().position(|d| d.dirty) {
-            self.active = i;
-            self.rebind_highlighter();
-            self.quit_after_save = true;
-            self.dialog.open_kind(DialogKind::SaveAs);
-            self.status_message = self.catalog.t("status.no_path").into();
-            return LoopControl::Continue;
-        }
-        self.save_session();
-        LoopControl::Quit
     }
 
     fn project_root(&self) -> PathBuf {
-        if let Some(p) = self.doc().path.as_ref().and_then(|p| p.parent()) {
-            return detect_project_root(p);
-        }
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        detect_project_root(&cwd)
+        project_root_for(self.doc().path.as_deref(), &cwd)
     }
 
     /// Working directory for Ctrl+O subshell: FM panel root, else parent of the active file.
@@ -624,29 +606,16 @@ impl App {
             let Some(path) = self.docs[i].path.clone() else {
                 continue;
             };
-            let Ok(disk_doc) = lio::load_path(&path) else {
-                continue;
-            };
-            if disk_doc.to_string_doc() == self.docs[i].to_string_doc() {
+            if !lio::changed_on_disk(&self.docs[i], &path) {
                 continue;
             }
             if self.docs[i].dirty {
                 conflicts.push(path.display().to_string());
                 continue;
             }
-            let gutter = self.docs[i].gutter_visible;
-            let syntax = self.docs[i].syntax_enabled;
-            let view_md = self.docs[i].view_md_render;
-            let view_hex = self.docs[i].view_hex;
-            let cursor_byte = self.docs[i].cursor.byte;
-            let mut new_doc = disk_doc;
-            new_doc.gutter_visible = gutter;
-            new_doc.syntax_enabled = syntax;
-            new_doc.view_md_render = view_md;
-            new_doc.view_hex = view_hex;
-            new_doc.cursor.byte = new_doc.snap_byte(cursor_byte);
-            self.docs[i] = new_doc;
-            reloaded += 1;
+            if self.reload_buffer(i, None).is_ok() {
+                reloaded += 1;
+            }
         }
         if reloaded > 0 {
             self.rebind_highlighter();
@@ -894,8 +863,11 @@ impl App {
             return self.apply_dialog_submit(submit);
         }
         // Esc cancelled quit / save-as-from-quit — stay in editor.
-        if pending_quit_flow && !self.dialog.open {
-            self.quit_after_save = false;
+        if !self.dialog.open {
+            self.pending = None;
+            if pending_quit_flow {
+                self.quit_after_save = false;
+            }
         }
         LoopControl::Continue
     }
@@ -907,11 +879,13 @@ impl App {
             Some(DialogKind::PickList) => {
                 if let Some(idx) = pick_list_item_at(area, &self.dialog, col, row) {
                     if let Some(submit) = self.dialog.pick_click(idx) {
-                        let _ = self.apply_dialog_submit(submit);
+                        if matches!(self.apply_dialog_submit(submit), LoopControl::Quit) {
+                            self.quit_requested = true;
+                        }
                     }
                 } else {
                     // Click outside the list frame → cancel (Esc).
-                    self.dialog.close();
+                    self.cancel_dialog();
                 }
             }
             Some(DialogKind::ThemeEdit) => {
@@ -924,6 +898,13 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Dismiss a dialog without an answer: nothing pending, no quit in progress.
+    fn cancel_dialog(&mut self) {
+        self.dialog.close();
+        self.pending = None;
+        self.quit_after_save = false;
     }
 
     fn handle_wiki_key(&mut self, key: KeyEvent) -> LoopControl {
@@ -987,53 +968,6 @@ impl App {
             _ => {}
         }
         LoopControl::Continue
-    }
-
-    fn run_grep_replace_all(&mut self) {
-        let q = self.grep.query.trim().to_string();
-        let repl = self.grep.replace_with.clone();
-        if q.len() < 2 {
-            self.status_message = self.catalog.t("dialog.empty").into();
-            return;
-        }
-        // Open buffers: replace in memory (never clobber dirty unsaved text via reload).
-        let hit_paths = self.grep.unique_hit_paths();
-        // Hit paths that are open, however the buffer's path is spelled.
-        let open_paths: Vec<PathBuf> = hit_paths
-            .iter()
-            .filter(|hit| self.buffer_for(hit).is_some())
-            .cloned()
-            .collect();
-        let mut files = 0usize;
-        let mut total = 0usize;
-        for path in &open_paths {
-            let Some(idx) = self.buffer_for(path) else {
-                continue;
-            };
-            let n = self.docs[idx].replace_all_ci(&q, &repl);
-            if n > 0 {
-                files += 1;
-                total += n;
-            }
-        }
-        let (disk_files, disk_total, disk_fail) = self.grep.replace_all_on_disk(&open_paths);
-        files += disk_files;
-        total += disk_total;
-        self.rebind_highlighter();
-        self.status_message = if disk_fail > 0 {
-            format!(
-                "{}: {files} files, {total} × · {disk_fail} {}",
-                self.catalog.t("status.replace_project"),
-                self.catalog.t("error.permission")
-            )
-        } else {
-            format!(
-                "{}: {files} files, {total} × — {}",
-                self.catalog.t("status.replace_project"),
-                self.catalog.t("dialog.replaced")
-            )
-        };
-        self.grep.close();
     }
 
     fn handle_diff_key(&mut self, key: KeyEvent) -> LoopControl {
@@ -1127,28 +1061,11 @@ impl App {
                     self.status_message = self.catalog.t("dialog.empty").into();
                     return LoopControl::Continue;
                 }
-                match lio::save_path(self.doc(), &path) {
-                    Ok(()) => {
-                        self.doc_mut().path = Some(path.clone());
-                        self.doc_mut().dirty = false;
-                        // Extension is authoritative — no content guess on rename/save-as.
-                        lio::apply_language_from_path(self.doc_mut(), &path);
-                        let has_lang = !self.doc().language.is_empty();
-                        self.doc_mut().syntax_enabled = has_lang;
-                        self.rebind_highlighter();
-                        self.refresh_git_gutter();
-                        self.status_message = format!("saved {}", path.display());
-                        if self.quit_after_save {
-                            // Continue quitting: more untitled dirty, or done.
-                            return self.quit_save_all();
-                        }
-                    }
-                    Err(e) => {
-                        self.quit_after_save = false;
-                        self.status_message = fs_perm::describe_lio(&self.catalog, &e, Some(&path));
-                    }
+                if lio::detect_kind(&path) == lio::FileKind::Lex {
+                    self.ask_save_encoding(path, false);
+                    return LoopControl::Continue;
                 }
-                LoopControl::Continue
+                self.save_and_continue(path, false)
             }
             DialogKind::Chmod => {
                 let path = PathBuf::from(submit.replace_with.trim());
@@ -1175,11 +1092,11 @@ impl App {
                 LoopControl::Continue
             }
             DialogKind::FmCopy => {
-                self.apply_fm_copy(&submit.input);
+                self.apply_fm_transfer(FmOp::Copy, &submit.input);
                 LoopControl::Continue
             }
             DialogKind::FmRename => {
-                self.apply_fm_rename(&submit.input);
+                self.apply_fm_transfer(FmOp::Move, &submit.input);
                 LoopControl::Continue
             }
             DialogKind::FmMkDir => {
@@ -1206,13 +1123,14 @@ impl App {
                 "yes" => self.quit_save_all(),
                 "no" => {
                     self.quit_after_save = false;
-                    self.save_session();
-                    LoopControl::Quit
+                    self.finish_quit()
                 }
                 _ => LoopControl::Continue,
             },
             DialogKind::PickList => {
                 match submit.tag.as_str() {
+                    "confirm" => return self.resolve_pending(&submit.input),
+                    "enc" => return self.apply_encoding_choice(&submit.input),
                     "lang" => {
                         if let Some(lang) = Lang::parse(&submit.input) {
                             self.catalog.set_lang(lang);
@@ -1376,64 +1294,6 @@ impl App {
         };
         self.dialog.open_fm_delete(&summary);
         self.status_message = self.catalog.t("dialog.fm_delete").into();
-    }
-
-    fn apply_fm_copy(&mut self, typed: &str) {
-        let targets = self.explorer.targets_for_op();
-        if targets.is_empty() || typed.trim().is_empty() {
-            self.status_message = self.catalog.t("dialog.empty").into();
-            return;
-        }
-        let dst_raw = fs_ops::join_dest(self.explorer.root(), typed);
-        let mut ok = 0usize;
-        let mut err: Option<(PathBuf, std::io::Error)> = None;
-        for src in &targets {
-            let dest = if targets.len() > 1 || dst_raw.is_dir() {
-                fs_ops::resolve_dest(src, &dst_raw)
-            } else {
-                dst_raw.clone()
-            };
-            match fs_ops::copy_path(src, &dest) {
-                Ok(()) => ok += 1,
-                Err(e) => {
-                    err = Some((src.clone(), e));
-                    break;
-                }
-            }
-        }
-        self.finish_fm_op(ok, err, "status.fm_copied");
-    }
-
-    fn apply_fm_rename(&mut self, typed: &str) {
-        let targets = self.explorer.targets_for_op();
-        if targets.is_empty() || typed.trim().is_empty() {
-            self.status_message = self.catalog.t("dialog.empty").into();
-            return;
-        }
-        let mut ok = 0usize;
-        let mut err: Option<(PathBuf, std::io::Error)> = None;
-        if targets.len() == 1 {
-            let src = &targets[0];
-            let dest =
-                fs_ops::join_dest(src.parent().unwrap_or_else(|| self.explorer.root()), typed);
-            match fs_ops::move_path(src, &dest) {
-                Ok(()) => ok = 1,
-                Err(e) => err = Some((src.clone(), e)),
-            }
-        } else {
-            let dst_dir = fs_ops::join_dest(self.explorer.root(), typed);
-            for src in &targets {
-                let dest = fs_ops::resolve_dest(src, &dst_dir);
-                match fs_ops::move_path(src, &dest) {
-                    Ok(()) => ok += 1,
-                    Err(e) => {
-                        err = Some((src.clone(), e));
-                        break;
-                    }
-                }
-            }
-        }
-        self.finish_fm_op(ok, err, "status.fm_moved");
     }
 
     fn apply_fm_mkdir(&mut self, typed: &str) {
@@ -1880,7 +1740,7 @@ impl App {
                                 self.md_rich_cache.clear();
                             }
                         }
-                        self.status_message = format!("opened {}", path.display());
+                        self.status_message = self.opened_message();
                     }
                     Err(e) => {
                         self.status_message = fs_perm::describe_lio(&self.catalog, &e, Some(&path));
@@ -1907,7 +1767,7 @@ impl App {
                         self.md_rich_cache.clear();
                     }
                 }
-                self.status_message = format!("opened {}", path.display());
+                self.status_message = self.opened_message();
             }
             Err(e) => {
                 self.status_message = fs_perm::describe_lio(&self.catalog, &e, Some(&path));
@@ -1992,6 +1852,7 @@ impl App {
             "menu.item.quit" => Action::Quit,
             "menu.item.save" => Action::Save,
             "menu.item.save_as" => Action::SaveAs,
+            "menu.item.encoding" => Action::PickEncoding,
             "menu.item.chmod" => Action::ChmodAttr,
             "menu.item.open" => Action::ToggleExplorer,
             "menu.item.explorer" => Action::ToggleExplorer,
@@ -2067,6 +1928,7 @@ impl App {
             }
             Action::PickTheme => self.open_theme_picker(),
             Action::PickUiLang => self.open_lang_picker(),
+            Action::PickEncoding => self.open_encoding_picker(),
             Action::PickKeymap => {
                 self.menu.close();
                 self.open_keymap_picker();
@@ -2429,19 +2291,10 @@ impl App {
     }
 
     fn save(&mut self) {
-        let path = self.doc().path.clone();
-        match path {
-            Some(p) => match lio::save_path(self.doc(), &p) {
-                Ok(()) => {
-                    self.doc_mut().dirty = false;
-                    self.git.refresh(&p);
-                    self.refresh_git_gutter();
-                    self.status_message = format!("saved {}", p.display());
-                }
-                Err(e) => {
-                    self.status_message = fs_perm::describe_lio(&self.catalog, &e, Some(&p));
-                }
-            },
+        match self.doc().path.clone() {
+            Some(path) => {
+                self.save_and_continue(path, false);
+            }
             None => {
                 // Untitled → Save as dialog.
                 self.dialog.open_kind(DialogKind::SaveAs);
@@ -2635,13 +2488,22 @@ impl App {
     /// Try to restore the last session from disk. Returns `true` when at
     /// least one file was reopened (callers can then skip startup FM).
     pub fn try_restore_session(&mut self) -> bool {
-        let Some(session) = Session::load(&self.session_path) else {
+        let Some(session) = Session::load_for(&self.session_path, &self.project_root()) else {
             return false;
         };
         if session.files.is_empty() {
             return false;
         }
         self.restore_session(&session)
+    }
+
+    /// Command-line `--lang` / `--theme` win over what a restored session says.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.catalog.set_lang(lang);
+    }
+
+    pub fn set_builtin_theme(&mut self, id: &str) {
+        self.apply_theme_selection(id);
     }
 
     /// Mouse entry point from the event loop. Priority mirrors keyboard
@@ -3182,26 +3044,73 @@ impl App {
 }
 
 pub fn run(mut app: App) -> io::Result<()> {
+    let stop = termination_flag()?;
+    restore_terminal_on_panic();
+    app.offer_recovery();
+
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen, EnableMouseCapture)?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let result = event_loop(&mut terminal, &mut app);
-
-    disable_raw_mode()?;
-    execute!(
-        terminal.backend_mut(),
-        DisableMouseCapture,
-        LeaveAlternateScreen
-    )?;
-    terminal.show_cursor()?;
-    result
+    let result = panic::catch_unwind(AssertUnwindSafe(|| {
+        event_loop(&mut terminal, &mut app, &stop)
+    }));
+    let result = match result {
+        Ok(result) => result,
+        Err(payload) => {
+            app.snapshot_recovery();
+            panic::resume_unwind(payload);
+        }
+    };
+    // Lost terminal or a termination signal: keep the unsaved text first.
+    if result.is_err() || stop.load(Ordering::Relaxed) {
+        app.snapshot_recovery();
+    }
+    let restored = leave_terminal();
+    result.and(restored)
 }
 
-fn event_loop(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) -> io::Result<()> {
-    loop {
+/// Give the shell back its terminal: cooked mode, main screen, visible cursor.
+fn leave_terminal() -> io::Result<()> {
+    disable_raw_mode()?;
+    execute!(
+        io::stdout(),
+        DisableMouseCapture,
+        LeaveAlternateScreen,
+        Show
+    )
+}
+
+/// Print panic messages on a usable screen. Only the UI thread owns the terminal.
+fn restore_terminal_on_panic() {
+    let ui_thread = std::thread::current().id();
+    let previous = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        if std::thread::current().id() == ui_thread {
+            let _ = leave_terminal();
+        }
+        previous(info);
+    }));
+}
+
+/// Set when the process is asked to end (closed terminal, `kill`).
+fn termination_flag() -> io::Result<Arc<AtomicBool>> {
+    let flag = Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    for signal in [signal_hook::consts::SIGHUP, signal_hook::consts::SIGTERM] {
+        signal_hook::flag::register(signal, Arc::clone(&flag))?;
+    }
+    Ok(flag)
+}
+
+fn event_loop(
+    terminal: &mut Terminal<CrosstermBackend<Stdout>>,
+    app: &mut App,
+    stop: &AtomicBool,
+) -> io::Result<()> {
+    while !stop.load(Ordering::Relaxed) {
         app.poll_background();
         terminal.draw(|f| app.draw(f))?;
         if event::poll(Duration::from_millis(50))? {
@@ -3233,7 +3142,12 @@ fn event_loop(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) 
                         app.hint_layer = ModifierLayer::from_modifiers(key.modifiers);
                     }
                 }
-                Event::Mouse(m) => app.handle_mouse(m),
+                Event::Mouse(m) => {
+                    app.handle_mouse(m);
+                    if app.quit_requested {
+                        break;
+                    }
+                }
                 Event::Resize(_, _) => {}
                 _ => {}
             }
@@ -3252,6 +3166,7 @@ fn suspend_and_resume(
     terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     app: &mut App,
 ) -> io::Result<()> {
+    app.snapshot_recovery();
     // 1. Give the real terminal back (alt-screen first, then cooked mode).
     execute!(
         io::stdout(),
@@ -3294,6 +3209,69 @@ fn suspend_and_resume(
     Ok(())
 }
 
+/// Project root for the buffer at `file` (or for `cwd` without one). Always
+/// absolute: walking up a relative `src/main.rs` would end at an empty path.
+fn project_root_for(file: Option<&std::path::Path>, cwd: &std::path::Path) -> PathBuf {
+    let start = match file.and_then(|f| f.parent()) {
+        // `join` keeps an absolute parent as it is.
+        Some(parent) => cwd.join(parent),
+        None => cwd.to_path_buf(),
+    };
+    // Drop the trailing separator that joining an empty parent leaves behind.
+    detect_project_root(&start.components().collect::<PathBuf>())
+}
+
 fn point_in_rect(col: u16, row: u16, rect: Rect) -> bool {
     col >= rect.x && col < rect.right() && row >= rect.y && row < rect.bottom()
+}
+
+#[cfg(test)]
+mod quit_flow_tests {
+    use super::*;
+
+    #[test]
+    fn relative_file_arguments_find_an_absolute_project_root() {
+        let repo = std::env::temp_dir().join(format!("lexn-root-{}", std::process::id()));
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        for file in ["src/main.rs", "README.md"] {
+            let root = project_root_for(Some(std::path::Path::new(file)), &repo);
+            assert_eq!(root, repo, "{file}");
+        }
+        assert_eq!(project_root_for(None, &repo), repo);
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn cancelling_a_question_ends_the_quit_flow() {
+        let mut app = App::new(vec![Document::new()], Lang::En, "lexicon-blue");
+        app.docs[0].insert("unsaved");
+        app.quit_after_save = true;
+        app.ask_save_encoding(PathBuf::from("note.lex"), false);
+        assert!(app.dialog.open && app.pending.is_some());
+        app.cancel_dialog();
+        assert!(!app.dialog.open && app.pending.is_none() && !app.quit_after_save);
+    }
+
+    #[test]
+    fn quitting_asks_before_replacing_a_file_changed_outside() {
+        let path = std::env::temp_dir().join(format!("lexn-quit-{}.txt", std::process::id()));
+        std::fs::write(&path, "original").unwrap();
+        let mut doc = lio::load_path(&path).unwrap();
+        doc.insert("mine ");
+        let mut app = App::new(vec![doc], Lang::En, "lexicon-blue");
+        std::fs::write(&path, "theirs").unwrap();
+
+        assert!(matches!(app.quit_save_all(), LoopControl::Continue));
+        assert!(app.dialog.open);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "theirs");
+
+        // Saying yes saves; the session / recovery side effects of quitting are
+        // left out by cancelling the quit first.
+        app.quit_after_save = false;
+        app.dialog.close();
+        app.resolve_pending("yes");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine original");
+        let _ = std::fs::remove_file(&path);
+    }
 }

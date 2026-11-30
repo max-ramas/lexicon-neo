@@ -134,6 +134,8 @@ pub enum Action {
     FormatParagraph,
     /// Open keymap profile picker (classic | modern).
     PickKeymap,
+    /// Reopen / save the `.lex` buffer in another encoding.
+    PickEncoding,
     /// Chmod / Attr dialog for current file (FM selection or buffer path).
     ChmodAttr,
     /// Toggle execute bits (script +x / −x).

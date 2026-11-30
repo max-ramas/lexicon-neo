@@ -1,6 +1,6 @@
 //! Atomic file replace: write temp → fsync → rename over target.
 
-use std::fs::{self, File, OpenOptions, Permissions};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -8,7 +8,10 @@ use std::path::{Path, PathBuf};
 ///
 /// - the original file is never removed or truncated before the new content is in place;
 /// - existing permissions are kept (a `0600` file stays `0600`, scripts stay executable);
-/// - a symlink is followed: its target is rewritten and the link survives.
+/// - a symlink is followed: its target is rewritten and the link survives;
+/// - hard links keep pointing at the file, and the owner is kept where permitted.
+///
+/// Extended attributes and ACLs are not carried over.
 pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     let target = resolve_symlinks(path)?;
     let parent = target
@@ -17,24 +20,57 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
         .unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
 
-    let permissions = match fs::metadata(&target) {
-        Ok(meta) => Some(meta.permissions()),
+    let existing = match fs::metadata(&target) {
+        Ok(meta) => Some(meta),
         Err(e) if e.kind() == io::ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
 
-    let (tmp, file) = create_temp(parent, &target, permissions.is_some())?;
-    let written = fill(file, data, permissions).and_then(|()| fs::rename(&tmp, &target));
-    if written.is_err() {
+    let (tmp, file) = create_temp(parent, &target, existing.is_some())?;
+    if let Err(e) = fill(file, data, existing.as_ref()) {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
+    if existing.as_ref().is_some_and(has_other_names) {
+        // Renaming would detach this name from its hard links, so write in place.
+        // The finished temp file is the safety copy: it stays if that write fails.
+        write_in_place(&target, data)?;
+        return fs::remove_file(&tmp);
+    }
+    let renamed = fs::rename(&tmp, &target);
+    if renamed.is_err() {
         let _ = fs::remove_file(&tmp);
     }
-    written
+    renamed
 }
 
-fn fill(mut file: File, data: &[u8], permissions: Option<Permissions>) -> io::Result<()> {
+#[cfg(unix)]
+fn has_other_names(meta: &Metadata) -> bool {
+    std::os::unix::fs::MetadataExt::nlink(meta) > 1
+}
+
+#[cfg(not(unix))]
+fn has_other_names(_: &Metadata) -> bool {
+    false
+}
+
+fn write_in_place(target: &Path, data: &[u8]) -> io::Result<()> {
+    let mut file = OpenOptions::new().write(true).truncate(true).open(target)?;
     file.write_all(data)?;
-    if let Some(permissions) = permissions {
-        file.set_permissions(permissions)?;
+    file.sync_all()
+}
+
+fn fill(mut file: File, data: &[u8], existing: Option<&Metadata>) -> io::Result<()> {
+    file.write_all(data)?;
+    if let Some(meta) = existing {
+        // Keep the owner where we are allowed to (root editing a user's file).
+        // Done first: changing the owner clears set-id bits.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, fchown};
+            let _ = fchown(&file, Some(meta.uid()), Some(meta.gid()));
+        }
+        file.set_permissions(meta.permissions())?;
     }
     file.sync_all()
 }
@@ -153,6 +189,25 @@ mod tests {
         assert_eq!(fs::read(&real).unwrap(), b"new");
         let mode = fs::metadata(&real).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o700);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keeps_hard_links_together() {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("lexn-atomic-hard-{stamp}"));
+        fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a");
+        let b = dir.join("b");
+        fs::write(&a, b"old").unwrap();
+        fs::hard_link(&a, &b).unwrap();
+        write_atomic(&a, b"new").unwrap();
+        assert_eq!(fs::read(&b).unwrap(), b"new");
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
         let _ = fs::remove_dir_all(&dir);
     }

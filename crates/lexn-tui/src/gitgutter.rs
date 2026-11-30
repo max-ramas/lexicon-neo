@@ -1,10 +1,15 @@
-//! Best-effort git line markers via `git diff` (no libgit2).
+//! Best-effort git line markers (index vs. file on disk, no libgit2).
+//!
+//! `git diff` would run programs named by the repository (clean filters, external
+//! diff, textconv, fsmonitor), so only the raw blob is read and compared here.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Per-line change relative to HEAD (1-based line numbers in the working file).
+use crate::diff_view::{DiffLineKind, unified_diff};
+
+/// Per-line change relative to the index (1-based line numbers in the working file).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GitMark {
     Added,
@@ -52,128 +57,57 @@ impl GitGutter {
     }
 }
 
-/// `git` for read-only queries. Opening a file must not execute programs named in
-/// the surrounding repository's config (`core.fsmonitor`, external diff, textconv).
-pub(crate) fn git_command() -> Command {
-    let mut cmd = Command::new("git");
-    cmd.args(["-c", "core.fsmonitor=false"]);
-    cmd
+/// Raw bytes of `<rev>:./<name>` next to `path` (`rev` empty = index). No filters
+/// run, and a partial clone is not allowed to fetch missing objects.
+pub(crate) fn git_blob(path: &Path, rev: &str) -> Option<String> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let name = path.file_name()?.to_str()?;
+    let output = Command::new("git")
+        .args(["-c", "core.fsmonitor=false", "cat-file", "blob"])
+        .arg(format!("{rev}:./{name}"))
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .current_dir(parent)
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 fn compute_marks(path: &Path) -> Option<HashMap<usize, GitMark>> {
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
-    let file_name = path.file_name()?.to_str()?;
-
-    // Untracked / outside repo → no marks.
-    let status = git_command()
-        .args(["rev-parse", "--is-inside-work-tree"])
-        .current_dir(parent)
-        .output()
-        .ok()?;
-    if !status.status.success() {
-        return None;
-    }
-
-    let output = git_command()
-        .args([
-            "diff",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
-            "-U0",
-            "--",
-            file_name,
-        ])
-        .current_dir(parent)
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    Some(parse_unified_diff(&text))
+    // Untracked / outside repo → no blob → no marks.
+    let old = git_blob(path, "")?;
+    let new = std::fs::read_to_string(path).ok()?;
+    Some(line_marks_between(&old, &new))
 }
 
-/// Parse `@@ -old,oldcount +new,newcounter @@` hunks into new-file line marks.
-pub fn parse_unified_diff(diff: &str) -> HashMap<usize, GitMark> {
+/// Mark lines of `new` that were added, or that replace deleted lines of `old`.
+pub fn line_marks_between(old: &str, new: &str) -> HashMap<usize, GitMark> {
     let mut map = HashMap::new();
-    let mut new_line = 0usize;
-    let mut in_hunk = false;
-
-    for line in diff.lines() {
-        if let Some(rest) = line.strip_prefix("@@") {
-            // @@ -a,b +c,d @@
-            if let Some(plus) = rest.split_whitespace().find(|s| s.starts_with('+')) {
-                let body = plus.trim_start_matches('+');
-                let start = body
-                    .split(',')
-                    .next()
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(1);
-                new_line = start;
-                in_hunk = true;
+    let mut line = 0usize;
+    let mut pending_del = 0usize;
+    for entry in unified_diff(old, new) {
+        match entry.kind {
+            DiffLineKind::Header => {}
+            DiffLineKind::Context => {
+                line += 1;
+                pending_del = 0;
             }
-            continue;
-        }
-        if !in_hunk {
-            continue;
-        }
-        if line.starts_with('+') && !line.starts_with("+++") {
-            // Pure add vs modify: if previous context had a '-', treat as Modified.
-            // With -U0, a change is often `-old` then `+new` at same conceptual place.
-            // Heuristic: if we just saw a deletion for this hunk position, mark Modified.
-            let mark = GitMark::Added;
-            map.insert(new_line, mark);
-            new_line += 1;
-        } else if line.starts_with('-') && !line.starts_with("---") {
-            // Deletion only — no working-file line; mark next + as Modified if same offset.
-            // Stash intent via a sentinel at new_line (which hasn't advanced).
-            map.entry(new_line).or_insert(GitMark::Modified);
-        } else if line.starts_with(' ') {
-            new_line += 1;
-        }
-    }
-
-    // Second pass refinement: lines that had a pending delete then add → Modified.
-    // The entry().or_insert(Modified) before + makes Added overwrite — fix:
-    // Re-parse with pairing.
-    map.clear();
-    new_line = 0;
-    in_hunk = false;
-    let mut pending_del = false;
-    for line in diff.lines() {
-        if let Some(rest) = line.strip_prefix("@@") {
-            if let Some(plus) = rest.split_whitespace().find(|s| s.starts_with('+')) {
-                let body = plus.trim_start_matches('+');
-                new_line = body
-                    .split(',')
-                    .next()
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(1);
-                in_hunk = true;
-                pending_del = false;
-            }
-            continue;
-        }
-        if !in_hunk {
-            continue;
-        }
-        if line.starts_with('+') && !line.starts_with("+++") {
-            map.insert(
-                new_line,
-                if pending_del {
+            DiffLineKind::Del => pending_del += 1,
+            DiffLineKind::Add => {
+                line += 1;
+                let mark = if pending_del > 0 {
+                    pending_del -= 1;
                     GitMark::Modified
                 } else {
                     GitMark::Added
-                },
-            );
-            pending_del = false;
-            new_line += 1;
-        } else if line.starts_with('-') && !line.starts_with("---") {
-            pending_del = true;
-        } else if line.starts_with(' ') {
-            pending_del = false;
-            new_line += 1;
+                };
+                map.insert(line, mark);
+            }
         }
     }
     map
@@ -184,21 +118,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_add_and_modify() {
-        let diff = "\
-diff --git a/f b/f
---- a/f
-+++ b/f
-@@ -1,0 +1,2 @@
-+hello
-+world
-@@ -5 +7 @@
--old
-+new
-";
-        let m = parse_unified_diff(diff);
+    fn marks_added_and_modified_lines() {
+        let m = line_marks_between("a\nb\nc\n", "new\na\nB\nc\n");
         assert_eq!(m.get(&1), Some(&GitMark::Added));
-        assert_eq!(m.get(&2), Some(&GitMark::Added));
-        assert_eq!(m.get(&7), Some(&GitMark::Modified));
+        assert_eq!(m.get(&3), Some(&GitMark::Modified));
+        assert_eq!(m.len(), 2);
+    }
+
+    #[test]
+    fn small_edit_in_a_long_file_is_still_marked() {
+        let old: String = (0..5000).map(|i| format!("line {i}\n")).collect();
+        let new = old.replace("line 2500\n", "changed\n");
+        let m = line_marks_between(&old, &new);
+        assert_eq!(m.get(&2501), Some(&GitMark::Modified));
+        assert_eq!(m.len(), 1);
     }
 }

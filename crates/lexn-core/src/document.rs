@@ -54,6 +54,14 @@ pub struct Document {
     pub extra_selections: Vec<Selection>,
     /// Set on insert/delete/undo-redo; consumed by the UI highlighter sync.
     pub pending_edit: Option<PendingEdit>,
+    /// Encoding used when this buffer is written as `.lex`.
+    pub lex_encoding: crate::LexEncoding,
+    /// Formatting commands found on load that cannot be written back.
+    pub unknown_commands: usize,
+    /// Hash of the file bytes at the last load / save; `None` = no file yet.
+    pub disk_stamp: Option<u64>,
+    /// Name of this buffer's crash-recovery file, once one was written.
+    pub recovery_key: Option<String>,
     undo: UndoStack,
 }
 
@@ -77,6 +85,10 @@ impl Document {
             extra_cursors: Vec::new(),
             extra_selections: Vec::new(),
             pending_edit: None,
+            lex_encoding: crate::LexEncoding::default(),
+            unknown_commands: 0,
+            disk_stamp: None,
+            recovery_key: None,
             undo: UndoStack::new(256),
         }
     }
@@ -993,20 +1005,14 @@ impl Document {
         text[..from].find(query)
     }
 
-    /// Case-insensitive find next.
+    /// Case-insensitive (Unicode) find next. Wraps once.
     pub fn find_next_ci(&self, query: &str, from: usize) -> Option<usize> {
-        if query.is_empty() {
-            return None;
-        }
         let text = self.rope.to_string();
-        let lower = text.to_ascii_lowercase();
-        let q = query.to_ascii_lowercase();
         // `cursor + 1` may land inside a multi-byte char: continue from the next one.
-        let from = ceil_boundary(&lower, from);
-        if let Some(rel) = lower[from..].find(&q) {
-            return Some(from + rel);
-        }
-        lower[..from].find(&q)
+        let from = ceil_boundary(&text, from);
+        crate::find_ci(&text, query, from)
+            .or_else(|| crate::find_ci(&text, query, 0))
+            .map(|found| found.start)
     }
 
     /// Replace all non-overlapping occurrences (case-sensitive). Returns count.
@@ -1024,13 +1030,13 @@ impl Document {
         count
     }
 
-    /// Case-insensitive replace (ASCII fold), one grouped undo. Returns count.
+    /// Case-insensitive (Unicode) replace, one grouped undo. Returns count.
     pub fn replace_all_ci(&mut self, query: &str, replacement: &str) -> usize {
         if query.is_empty() {
             return 0;
         }
         let text = self.rope.to_string();
-        let (new_text, n) = replace_ci(&text, query, replacement);
+        let (new_text, n) = crate::replace_ci(&text, query, replacement);
         if n == 0 {
             return 0;
         }
@@ -1057,33 +1063,6 @@ impl Document {
         self.dirty = true;
         self.pending_edit = None;
     }
-}
-
-/// ASCII case-insensitive replace; returns (new_text, replacements).
-pub fn replace_ci(hay: &str, needle: &str, repl: &str) -> (String, usize) {
-    if needle.is_empty() {
-        return (hay.to_string(), 0);
-    }
-    let lower_h = hay.to_ascii_lowercase();
-    let lower_n = needle.to_ascii_lowercase();
-    let mut out = String::with_capacity(hay.len());
-    let mut i = 0usize;
-    let mut n = 0usize;
-    let bytes = hay.as_bytes();
-    let lower_bytes = lower_h.as_bytes();
-    let nlen = lower_n.len();
-    while i < bytes.len() {
-        if i + nlen <= lower_bytes.len() && &lower_bytes[i..i + nlen] == lower_n.as_bytes() {
-            out.push_str(repl);
-            i += nlen;
-            n += 1;
-        } else {
-            let ch = hay[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
-        }
-    }
-    (out, n)
 }
 
 impl Default for Document {

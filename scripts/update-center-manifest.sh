@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes and signs release.json for the RMS update center from built archives.
 #   scripts/update-center-manifest.sh <version> <artifacts-dir> <out-dir> <rms-release-binary> <key-file> [notes.md]
-# Only archives that exist are listed (manual runs may build a subset of targets).
+# Every artifact is required: an installed copy must find its platform in the signed manifest.
 set -euo pipefail
 VERSION="${1:?version}"
 ART="${2:?artifacts dir}"
@@ -15,7 +15,7 @@ args=()
 add() { # add <platform/arch/format> <rustc-target> <ext>
   local f
   f="$(find "$ART" -name "lexn_${VERSION}_$2.$3" -type f | head -n1)"
-  [[ -n "$f" ]] || { echo "skip $2 (not built)"; return 0; }
+  [[ -n "$f" ]] || { echo "missing artifact: $2" >&2; exit 1; }
   cp "$f" "$OUT/"
   args+=(--artifact "$1=$OUT/$(basename "$f")")
 }
@@ -27,7 +27,7 @@ add windows/amd64/zip    x86_64-pc-windows-msvc    zip
 addpkg() { # addpkg <platform/arch/format> <file glob>
   local f
   f="$(find "$ART" -name "$2" -type f | head -n1)"
-  [[ -n "$f" ]] || { echo "skip $1 (no $2)"; return 0; }
+  [[ -n "$f" ]] || { echo "missing artifact: $1 ($2)" >&2; exit 1; }
   cp "$f" "$OUT/"
   args+=(--artifact "$1=$OUT/$(basename "$f")")
 }

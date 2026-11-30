@@ -9,18 +9,18 @@
 //! Font slots (practical mapping):
 //! 0 normal, 1 italic, 2 bold, 3 bold+italic, 4 subscript, 5 superscript.
 
-use encoding_rs::Encoding;
 use lexn_core::{Document, LexEncoding, MarkupAttr, MarkupSpan, MarkupSpans};
 
 use crate::IoError;
+use crate::codepage::CodePage;
 
 const CMD: u8 = 0xFF;
 
 /// Single-byte code page behind an encoding; `None` for UTF-8.
-fn code_page(enc: LexEncoding) -> Option<&'static Encoding> {
+fn code_page(enc: LexEncoding) -> Option<CodePage> {
     match enc {
-        LexEncoding::Cp866 => Some(encoding_rs::IBM866),
-        LexEncoding::Windows1251 => Some(encoding_rs::WINDOWS_1251),
+        LexEncoding::Cp866 => Some(CodePage::IBM866),
+        LexEncoding::Windows1251 => Some(CodePage::CP1251),
         LexEncoding::Utf8 => None,
     }
 }
@@ -124,7 +124,7 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
             flush(&out, &mut markup, &mut run_start, &state);
             match cmd {
                 CMD => match code_page(enc) {
-                    Some(page) => out.push_str(&page.decode_without_bom_handling(&[CMD]).0),
+                    Some(page) => out.push(page.decode(CMD)),
                     None => out.push('\u{FFFD}'),
                 },
                 b'0'..=b'9' => {
@@ -164,14 +164,8 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
             }
             LexEncoding::Cp866 | LexEncoding::Windows1251 => {
                 i += 1;
-                let encoding = code_page(enc).expect("single-byte encoding");
-                let raw = [b];
-                let (ch, _) = encoding.decode_without_bom_handling(&raw);
-                if ch == "\u{FFFD}" && b < 0x80 {
-                    out.push(b as char);
-                } else {
-                    out.push_str(ch.as_ref());
-                }
+                let page = code_page(enc).expect("single-byte encoding");
+                out.push(page.decode(b));
             }
         }
     }
@@ -193,10 +187,7 @@ pub fn decode_lex(bytes: &[u8], enc: LexEncoding) -> Document {
 pub fn encode_lex(doc: &Document, enc: LexEncoding) -> Result<Vec<u8>, IoError> {
     let text = doc.rope.to_string();
     if let Some(page) = code_page(enc) {
-        let mut buf = [0u8; 4];
-        let mut missing = text
-            .chars()
-            .filter(|c| page.encode(c.encode_utf8(&mut buf)).2);
+        let mut missing = text.chars().filter(|&c| page.encode(c).is_none());
         if let Some(first) = missing.next() {
             return Err(IoError::Unrepresentable {
                 first,
@@ -280,15 +271,13 @@ pub fn encode_lex(doc: &Document, enc: LexEncoding) -> Result<Vec<u8>, IoError> 
                 }
             }
             LexEncoding::Cp866 | LexEncoding::Windows1251 => {
-                let encoding = code_page(enc).expect("single-byte encoding");
-                let s = ch.to_string();
-                let (encoded, _, _) = encoding.encode(&s);
-                if encoded.len() == 1 && encoded[0] == CMD {
+                let page = code_page(enc).expect("single-byte encoding");
+                // Every character was checked above.
+                let byte = page.encode(ch).unwrap_or(b'?');
+                if byte == CMD {
                     out.push(CMD);
-                    out.push(CMD);
-                } else {
-                    out.extend_from_slice(encoded.as_ref());
                 }
+                out.push(byte);
             }
         }
         i += ch_len;

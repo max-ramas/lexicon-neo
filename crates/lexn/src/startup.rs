@@ -36,16 +36,12 @@ pub fn load_startup_docs(
         None
     };
 
-    let mut skipped = 0;
-    let file_docs = {
-        let mut docs = Vec::new();
-        let room = lexn_core::MAX_OPEN_DOCS.saturating_sub(usize::from(piped_text.is_some()));
-        for p in files.iter().take(room) {
-            docs.push(open_or_new(p, encoding)?);
-        }
-        skipped = files.len().saturating_sub(room);
-        docs
-    };
+    let room = lexn_core::MAX_OPEN_DOCS.saturating_sub(usize::from(piped_text.is_some()));
+    let skipped = files.len().saturating_sub(room);
+    let mut file_docs = Vec::new();
+    for p in files.iter().take(room) {
+        file_docs.push(open_or_new(p, encoding)?);
+    }
 
     let docs = assemble_docs(piped_text, file_docs);
 

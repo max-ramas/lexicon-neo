@@ -2669,16 +2669,13 @@ impl App {
             return;
         }
         if self.dialog.open {
-            match self.dialog.kind {
-                Some(DialogKind::PickList | DialogKind::ThemeEdit) => {
-                    // Same list-wheel invert as Lotus menu (editor scroll stays standard).
-                    if delta < 0 {
-                        self.dialog.list_move_by(1);
-                    } else {
-                        self.dialog.list_move_by(-1);
-                    }
+            if let Some(DialogKind::PickList | DialogKind::ThemeEdit) = self.dialog.kind {
+                // Same list-wheel invert as Lotus menu (editor scroll stays standard).
+                if delta < 0 {
+                    self.dialog.list_move_by(1);
+                } else {
+                    self.dialog.list_move_by(-1);
                 }
-                _ => {}
             }
             return;
         }

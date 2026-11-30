@@ -500,7 +500,6 @@ fn format_system_time_short(t: SystemTime) -> String {
 
 /// Days → proleptic Gregorian (y, m, d). `z` = days since 0000-03-01 (see Howard Hinnant).
 fn civil_from_days(z: i64) -> (i32, u32, u32) {
-    let z = z;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = (z - era * 146_097) as u64;
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;

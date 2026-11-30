@@ -23,7 +23,7 @@ rust-version = "1.85"
 # Path-only members (publish = false). crates.io gets a flattened single package.
 lexn-core = { path = "crates/lexn-core" }
 lexn-tui = { path = "crates/lexn-tui" }
-lexn-highlight = { path = "crates/lexn-highlight" }
+lexn-highlight = { path = "crates/lexn-highlight", default-features = false }
 lexn-io = { path = "crates/lexn-io" }
 lexn-i18n = { path = "crates/lexn-i18n" }
 
@@ -32,7 +32,7 @@ clap = { version = "4", features = ["derive"] }
 crossterm = "0.28"
 minisign = "0.10"
 minisign-verify = "0.3"
-pulldown-cmark = "0.13.6"
+pulldown-cmark = { version = "0.13.6", default-features = false }
 ropey = "1.6"
 semver = "1"
 ratatui = "0.29"
@@ -46,3 +46,9 @@ ureq = "3"
 lto = true
 codegen-units = 1
 strip = true
+
+# lexnm (docs/mini.md): same code generation, optimised for size.
+# Unwinding stays: crash recovery relies on it.
+[profile.mini]
+inherits = "release"
+opt-level = "z"

@@ -56,7 +56,7 @@ impl Highlighter for NullHighlighter {
     }
 }
 
-/// Factory: tree-sitter (default feature) → optional syntect → null.
+/// Factory: tree-sitter (default feature) → optional syntect → lite → null.
 pub fn create_highlighter(language: &str, syntax_enabled: bool) -> Box<dyn Highlighter> {
     if !syntax_enabled || language.is_empty() {
         return Box::new(NullHighlighter::new(language));
@@ -72,6 +72,13 @@ pub fn create_highlighter(language: &str, syntax_enabled: bool) -> Box<dyn Highl
     #[cfg(feature = "syntect")]
     {
         if let Some(hl) = crate::syntect_backend::SyntectHighlighter::new(language) {
+            return Box::new(hl);
+        }
+    }
+
+    #[cfg(feature = "lite")]
+    {
+        if let Some(hl) = crate::lite::LiteHighlighter::new(language) {
             return Box::new(hl);
         }
     }

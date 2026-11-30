@@ -9,10 +9,16 @@ mod tokens;
 #[cfg(feature = "tree-sitter")]
 mod ts;
 
+#[cfg(any(feature = "lite", test))]
+mod lite;
+
 #[cfg(feature = "tree-sitter")]
 pub use ts::supported_language;
 
-#[cfg(not(feature = "tree-sitter"))]
+#[cfg(all(feature = "lite", not(feature = "tree-sitter")))]
+pub use lite::supported_language;
+
+#[cfg(not(any(feature = "lite", feature = "tree-sitter")))]
 pub fn supported_language(_language: &str) -> bool {
     false
 }

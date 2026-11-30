@@ -16,6 +16,13 @@ categories = ["command-line-utilities", "text-editors", "development-tools"]
 name = "lexn"
 path = "src/main.rs"
 
+# The small build (docs/mini.md):
+#   cargo build -p lexicon-neo --profile mini --no-default-features --features mini --bin lexnm
+[[bin]]
+name = "lexnm"
+path = "src/mini.rs"
+required-features = ["mini"]
+
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.tar.gz"
 bin-dir = "{ bin }{ binary-ext }"
@@ -49,10 +56,15 @@ assets = [
 ]
 
 [features]
-default = ["tree-sitter"]
+default = ["tree-sitter", "builtin-tls"]
 tree-sitter = ["lexn-highlight/tree-sitter"]
 syntect = ["lexn-highlight/syntect"]
-full = ["tree-sitter", "syntect"]
+full = ["tree-sitter", "syntect", "builtin-tls"]
+# HTTPS client for --check-update; without it the system curl or wget is used.
+builtin-tls = ["dep:ureq"]
+lite = ["lexn-highlight/lite"]
+# Use with --no-default-features: features only add up.
+mini = ["lite"]
 
 [dependencies]
 anyhow = { workspace = true }
@@ -68,7 +80,7 @@ minisign-verify = { workspace = true }
 semver = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-ureq = { workspace = true }
+ureq = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

@@ -28,4 +28,3 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: cargo install --locked cargo-bloat@0.12.1
       - run: scripts/size-report.sh ${{ matrix.target }}
-      - run: cargo tree -p lexicon-neo --no-default-features -e normal,features

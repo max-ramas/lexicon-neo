@@ -21,6 +21,9 @@ cargo generate-lockfile
 echo "==> Verifying flattened package builds..."
 cargo build --release -q
 
+echo "==> Verifying the mini profile of the flattened package..."
+cargo build --profile mini --no-default-features --features mini --bin lexnm -q
+
 if [ "${DRY_RUN:-}" = "1" ]; then
   echo "==> Dry run: packaging lexicon-neo without publishing..."
   cargo publish --locked --allow-dirty --dry-run

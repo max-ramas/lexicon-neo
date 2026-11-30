@@ -57,6 +57,15 @@ def merge(existing: str | None, new: str) -> str:
     return existing
 
 
+def with_optional(concrete: str, member: str) -> str:
+    """The workspace dependency, keeping the member's `optional` flag."""
+    if "optional" not in member or "optional" in concrete:
+        return concrete
+    if concrete.startswith("{"):
+        return concrete.rstrip(" }") + ", optional = true }"
+    return f"{{ version = {concrete}, optional = true }}"
+
+
 def collect_deps(root: Path) -> tuple[dict[str, str], dict[str, str]]:
     ws = (root / "Cargo.toml").read_text(encoding="utf-8")
     workspace_deps = parse_section(ws, "workspace.dependencies")
@@ -71,13 +80,7 @@ def collect_deps(root: Path) -> tuple[dict[str, str], dict[str, str]]:
                 concrete = workspace_deps.get(name)
                 if concrete is None:
                     raise SystemExit(f"missing workspace.dependencies.{name}")
-                # Carry optional flag from member if present
-                if "optional" in value and "optional" not in concrete:
-                    if concrete.startswith("{"):
-                        concrete = concrete[:-1] + ", optional = true }"
-                    else:
-                        concrete = f"{{ version = {concrete}, optional = true }}"
-                value = concrete
+                value = with_optional(concrete, value)
             deps[name] = merge(deps.get(name), value)
 
     # Umbrella non-path deps
@@ -86,7 +89,7 @@ def collect_deps(root: Path) -> tuple[dict[str, str], dict[str, str]]:
         if name in SKIP or "path" in value:
             continue
         if "workspace" in value:
-            value = workspace_deps[name]
+            value = with_optional(workspace_deps[name], value)
         deps[name] = merge(deps.get(name), value)
 
     unix = parse_section(umb, "target.'cfg(unix)'.dependencies")
@@ -136,6 +139,19 @@ def rewrite_umbrella(stage: Path, siblings: list[str]) -> None:
             path.write_text(new, encoding="utf-8")
 
 
+def inline_modules(path: Path, mods: str) -> None:
+    """Insert module declarations after the module doc, before the first item."""
+    text = path.read_text(encoding="utf-8")
+    insert_at = None
+    for pat in (r"^mod ", r"^use ", r"^const ", r"^#\[", r"^struct ", r"^fn "):
+        m = re.search(pat, text, flags=re.MULTILINE)
+        if m and (insert_at is None or m.start() < insert_at):
+            insert_at = m.start()
+    if insert_at is None:
+        raise SystemExit(f"{path.name}: cannot find insertion point for inlined mods")
+    path.write_text(text[:insert_at] + mods + "\n\n" + text[insert_at:], encoding="utf-8")
+
+
 def write_cargo_toml(
     root: Path, stage: Path, deps: dict[str, str], unix: dict[str, str]
 ) -> None:
@@ -163,6 +179,11 @@ def write_cargo_toml(
         'name = "lexn"',
         'path = "src/main.rs"',
         "",
+        "[[bin]]",
+        'name = "lexnm"',
+        'path = "src/mini.rs"',
+        'required-features = ["mini"]',
+        "",
         "[package.metadata.binstall]",
         'pkg-url = "{ repo }/releases/download/v{ version }/lexn_{ version }_{ target }.tar.gz"',
         'bin-dir = "{ bin }{ binary-ext }"',
@@ -173,7 +194,7 @@ def write_cargo_toml(
         'pkg-fmt = "zip"',
         "",
         "[features]",
-        'default = ["tree-sitter"]',
+        'default = ["tree-sitter", "builtin-tls"]',
         "tree-sitter = [",
         '    "dep:tree-sitter",',
         '    "dep:tree-sitter-rust",',
@@ -192,7 +213,10 @@ def write_cargo_toml(
         '    "dep:tree-sitter-swift",',
         "]",
         'syntect = ["dep:syntect"]',
-        'full = ["tree-sitter", "syntect"]',
+        'full = ["tree-sitter", "syntect", "builtin-tls"]',
+        'builtin-tls = ["dep:ureq"]',
+        "lite = []",
+        'mini = ["lite"]',
         "",
         "[dependencies]",
     ]
@@ -215,6 +239,10 @@ def write_cargo_toml(
             "lto = true",
             "codegen-units = 1",
             "strip = true",
+            "",
+            "[profile.mini]",
+            'inherits = "release"',
+            'opt-level = "z"',
             "",
         ]
     )
@@ -243,23 +271,11 @@ def main() -> None:
     for pkg, module in INTERNAL:
         copy_internal(root, stage, pkg, module, siblings)
 
-    # Binary-only package: `crate::` in main/startup must see inlined modules.
-    # (A separate lib.rs would make `crate::` in the bin refer to the bin crate root.)
-    main_rs = stage / "src" / "main.rs"
-    main_text = main_rs.read_text(encoding="utf-8")
+    # Binary-only package: `crate::` in every bin root must see the inlined modules.
+    # (A separate lib.rs would make `crate::` in a bin refer to the bin crate root.)
     mods = "\n".join(f'#[path = "{m}/lib.rs"]\nmod {m};' for m in siblings)
-    # Insert module declarations after the module doc / before first `mod` / `use`.
-    insert_at = None
-    for pat in (r"^mod ", r"^use ", r"^const ", r"^#\[derive", r"^struct ", r"^fn "):
-        m = re.search(pat, main_text, flags=re.MULTILINE)
-        if m and (insert_at is None or m.start() < insert_at):
-            insert_at = m.start()
-    if insert_at is None:
-        raise SystemExit("main.rs: cannot find insertion point for inlined mods")
-    main_rs.write_text(
-        main_text[:insert_at] + mods + "\n\n" + main_text[insert_at:],
-        encoding="utf-8",
-    )
+    for name in ("main.rs", "mini.rs"):
+        inline_modules(stage / "src" / name, mods)
     rewrite_umbrella(stage, siblings)
     deps, unix = collect_deps(root)
     write_cargo_toml(root, stage, deps, unix)

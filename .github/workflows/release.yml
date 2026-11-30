@@ -273,7 +273,8 @@ jobs:
           codesign --force --options runtime --timestamp \
             --sign "Developer ID Application: Maksim Ramzaev (UG53523VMB)" "$TD/release/lexn"
           codesign --verify --strict --verbose=2 "$TD/release/lexn"
-          cp "$TD/release/lexn" target/release/lexn
+          # Without CARGO_TARGET_DIR both names are one file, and `cp` refuses that.
+          [[ "$TD/release/lexn" -ef target/release/lexn ]] || cp "$TD/release/lexn" target/release/lexn
           zip -j "$RUNNER_TEMP/lexn-notarize.zip" "$TD/release/lexn"
           scripts/notarize-macos.sh "$RUNNER_TEMP/lexn-notarize.zip"
 

@@ -51,7 +51,7 @@ You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers
 
 The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** keeps that muscle memory on a modern Rust stack (rope buffer, atomic saves, tree-sitter, git gutter) without becoming a DOS word processor.
 
-**Status:** early beta / dogfood (`0.1.1`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
+**Status:** early beta / dogfood (`0.2.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
 
 ## Compare
 

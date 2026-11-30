@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Windows installer for lexn (WiX v5, built in CI).
      Installs lexn.exe to Program Files and appends that folder to the system PATH.
-     Build: wix build -arch x64 -d Version=0.1.1 -d BinPath=path\to\lexn.exe -o out.msi lexn.wxs
+     Build: wix build -arch x64 -d Version=0.2.0 -d BinPath=path\to\lexn.exe -o out.msi lexn.wxs
      The UpgradeCode must never change: it is what lets a newer MSI replace an older install. -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Lexicon Neo" Manufacturer="RMS" Version="$(Version)"

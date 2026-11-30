@@ -1,6 +1,6 @@
 [package]
-name = "lexn-io"
-description = "UTF-8 and legacy .lex codecs for lexn"
+name = "lexicon-neo-io"
+description = "UTF-8 and legacy .lex codecs for Lexicon Neo (lexn)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,10 @@ rust-version.workspace = true
 readme = "../../README.md"
 keywords = ["lex", "codec", "utf8"]
 categories = ["encoding", "text-editors"]
+
+[lib]
+name = "lexn_io"
+path = "src/lib.rs"
 
 [dependencies]
 encoding_rs = "0.8"

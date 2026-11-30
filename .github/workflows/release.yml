@@ -155,7 +155,7 @@ jobs:
           cache-targets: false
 
       - name: Build release
-        run: cargo build -p lexn --release --target ${{ matrix.target }}
+        run: cargo build -p lexicon-neo --release --target ${{ matrix.target }}
 
       - name: Package (Unix)
         if: runner.os != 'Windows'
@@ -315,7 +315,7 @@ jobs:
         env:
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          package_version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "lexn") | .version')"
+          package_version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "lexicon-neo") | .version')"
           test -n "$VERSION"
           test "$package_version" = "$VERSION"
 

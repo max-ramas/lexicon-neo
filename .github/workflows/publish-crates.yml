@@ -28,7 +28,7 @@ jobs:
         env:
           EXPECTED_VERSION: ${{ inputs.expected_version }}
         run: |
-          package_version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "lexn") | .version')"
+          package_version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "lexicon-neo") | .version')"
           test -n "$EXPECTED_VERSION"
           test "$package_version" = "$EXPECTED_VERSION"
 

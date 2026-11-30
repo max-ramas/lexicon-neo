@@ -41,7 +41,7 @@ Archives contain a binary named `lexn` (plus LICENSE / README / CHANGELOG).
 
 After upload the workflow:
 1. Notifies `max-ramas/homebrew-tap` (`formula=lexn`)
-2. Publishes workspace crates to crates.io (`lexn-i18n` → … → `lexn`)
+2. Publishes workspace crates to crates.io (`lexicon-neo-i18n` → … → `lexicon-neo`; binary remains `lexn`)
 
 ### Suggested release steps
 1. Bump `workspace.package.version` if needed; sync CHANGELOG
@@ -52,8 +52,8 @@ After upload the workflow:
 
 ### Install
 ```bash
-cargo install lexn --locked
-cargo binstall lexn
+cargo install lexicon-neo --locked
+cargo binstall lexicon-neo
 brew tap max-ramas/tap && brew install lexn
 ```
 

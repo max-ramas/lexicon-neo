@@ -1,5 +1,5 @@
 [package]
-name = "lexn-tui"
+name = "lexicon-neo-tui"
 description = "Lexicon-style TUI: menus, editor pane, gutter"
 version.workspace = true
 edition.workspace = true
@@ -11,6 +11,10 @@ rust-version.workspace = true
 readme = "../../README.md"
 keywords = ["tui", "ratatui", "lexicon", "far"]
 categories = ["command-line-utilities", "text-editors"]
+
+[lib]
+name = "lexn_tui"
+path = "src/lib.rs"
 
 [dependencies]
 crossterm = { workspace = true }

@@ -1,6 +1,6 @@
 [package]
-name = "lexn-highlight"
-description = "Syntax highlighting backends and themes for lexn"
+name = "lexicon-neo-highlight"
+description = "Syntax highlighting backends and themes for Lexicon Neo (lexn)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,10 @@ rust-version.workspace = true
 readme = "../../README.md"
 keywords = ["syntax", "tree-sitter", "theme"]
 categories = ["text-editors"]
+
+[lib]
+name = "lexn_highlight"
+path = "src/lib.rs"
 
 [features]
 default = ["tree-sitter"]

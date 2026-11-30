@@ -20,12 +20,12 @@ authors = ["Maksim Ramzaev <max@rms-ds.com>"]
 rust-version = "1.85"
 
 [workspace.dependencies]
-# version + path so `cargo publish -p …` resolves crates.io deps while local builds stay path-linked
-lexn-core = { path = "crates/lexn-core", version = "0.1.0" }
-lexn-tui = { path = "crates/lexn-tui", version = "0.1.0" }
-lexn-highlight = { path = "crates/lexn-highlight", version = "0.1.0" }
-lexn-io = { path = "crates/lexn-io", version = "0.1.0" }
-lexn-i18n = { path = "crates/lexn-i18n", version = "0.1.0" }
+# crates.io names are lexicon-neo-*; dep keys stay lexn-* so `use lexn_core` keeps working.
+lexn-core = { package = "lexicon-neo-core", path = "crates/lexn-core", version = "0.1.0" }
+lexn-tui = { package = "lexicon-neo-tui", path = "crates/lexn-tui", version = "0.1.0" }
+lexn-highlight = { package = "lexicon-neo-highlight", path = "crates/lexn-highlight", version = "0.1.0" }
+lexn-io = { package = "lexicon-neo-io", path = "crates/lexn-io", version = "0.1.0" }
+lexn-i18n = { package = "lexicon-neo-i18n", path = "crates/lexn-i18n", version = "0.1.0" }
 
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

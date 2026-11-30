@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Publish workspace crates to crates.io in dependency order.
-# Path+version deps in Cargo.toml let cargo rewrite to crates.io versions on publish.
+# Package names are lexicon-neo-*; dep aliases keep `use lexn_*` in source.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 ORDER=(
-  lexn-i18n
-  lexn-core
-  lexn-highlight
-  lexn-io
-  lexn-tui
-  lexn
+  lexicon-neo-i18n
+  lexicon-neo-core
+  lexicon-neo-highlight
+  lexicon-neo-io
+  lexicon-neo-tui
+  lexicon-neo
 )
 
 publish_one() {
@@ -36,7 +36,7 @@ publish_one() {
 for crate in "${ORDER[@]}"; do
   publish_one "${crate}"
   # crates.io index needs a moment before dependents resolve the new version
-  sleep 5
+  sleep 8
 done
 
 echo "==> All workspace crates published (or already present)."

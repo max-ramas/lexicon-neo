@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+- crates.io package names remapped to `lexicon-neo*` (binary still `lexn`) to avoid taken `lexn` / `lexn-core` placeholders
+
 ## [0.1.0] — 2026-11-30
 
 ### Added
@@ -35,7 +38,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 - Status bar path shortening; no UI locale chip; soft wrap near top of View menu
-- Install via `cargo install lexn`, `cargo binstall lexn`, `brew tap max-ramas/tap && brew install lexn`
+- Install via `cargo install lexicon-neo`, `cargo binstall lexicon-neo`, `brew tap max-ramas/tap && brew install lexn`
 
 ### License
 - AGPL-3.0-only

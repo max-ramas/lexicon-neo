@@ -1,6 +1,6 @@
 [package]
-name = "lexn-i18n"
-description = "Multilingual UI catalogs for lexn"
+name = "lexicon-neo-i18n"
+description = "Multilingual UI catalogs for Lexicon Neo (lexn)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,3 +11,7 @@ rust-version.workspace = true
 readme = "../../README.md"
 keywords = ["i18n", "lexicon"]
 categories = ["internationalization"]
+
+[lib]
+name = "lexn_i18n"
+path = "src/lib.rs"

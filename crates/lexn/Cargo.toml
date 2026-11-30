@@ -1,5 +1,5 @@
 [package]
-name = "lexn"
+name = "lexicon-neo"
 description = "Lexicon Neo — modern editor with classic Lexicon UX"
 version.workspace = true
 edition.workspace = true

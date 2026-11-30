@@ -10,7 +10,7 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust)](https://www.rust-lang.org/)
-[![Crates.io](https://img.shields.io/crates/v/lexn)](https://crates.io/crates/lexn)
+[![Crates.io](https://img.shields.io/crates/v/lexicon-neo)](https://crates.io/crates/lexicon-neo)
 [![Release](https://img.shields.io/github/v/release/max-ramas/lexicon-neo?color=blue)](https://github.com/max-ramas/lexicon-neo/releases)
 ![Downloads](https://img.shields.io/github/downloads/max-ramas/lexicon-neo/total)
 ![CI](https://github.com/max-ramas/lexicon-neo/actions/workflows/ci.yml/badge.svg)
@@ -132,13 +132,14 @@ Modern and classic chords share one Action registry — full map in [docs/keymap
 ThemeDefault → Syntax → DocumentMarkup (.lex) → Selection
 ```
 
-| Crate | Role |
+| Crate (crates.io) | Role |
 | --- | --- |
-| `lexn-core` | Rope, markup, pocket, undo, box-join, wikilinks/tags |
-| `lexn-tui` | Lexicon chrome, FM, grep, wiki, dialogs, soft wrap, mouse |
-| `lexn-highlight` | `Highlighter` + themes + tree-sitter (optional syntect) |
-| `lexn-io` | UTF-8, `.lex` (0xFF), `--to-md`, atomic save |
-| `lexn-i18n` | Multilingual UI strings |
+| `lexicon-neo` | Binary package (`lexn` command) |
+| `lexicon-neo-core` | Rope, markup, pocket, undo, box-join, wikilinks/tags |
+| `lexicon-neo-tui` | Lexicon chrome, FM, grep, wiki, dialogs, soft wrap, mouse |
+| `lexicon-neo-highlight` | `Highlighter` + themes + tree-sitter (optional syntect) |
+| `lexicon-neo-io` | UTF-8, `.lex` (0xFF), `--to-md`, atomic save |
+| `lexicon-neo-i18n` | Multilingual UI strings |
 
 Vision: [docs/vision.md](docs/vision.md) · deeper notes: [docs/architecture.md](docs/architecture.md).
 
@@ -156,24 +157,23 @@ Custom themes: View → Theme editor (`Ctrl+K Y`) → `~/.config/lexn/themes/`.
 ## Install
 
 ```bash
-# Homebrew (shared RMS tap) — recommended
+# crates.io (package lexicon-neo → installs the `lexn` binary)
+cargo install lexicon-neo --locked
+
+# Prebuilt binary (GitHub Releases)
+cargo binstall lexicon-neo
+
+# Homebrew (shared RMS tap)
 brew tap max-ramas/tap
 brew install lexn
 
-# Prebuilt binary from GitHub Releases
-cargo binstall --git https://github.com/max-ramas/lexicon-neo lexn
-# or: download lexn_*_*.tar.gz / .zip from the Releases page
-
-# From git / a clone (binary is still named `lexn`)
-cargo install --git https://github.com/max-ramas/lexicon-neo --locked
-# cargo install --path crates/lexn --force
+# From a clone
+cargo install --path crates/lexn --force
 
 lexn --version
 ```
 
-> **Note:** the crates.io name `lexn` is already taken by an unrelated project, and several `lexn-*` placeholder crates block a clean workspace publish. Prefer Homebrew / GitHub Releases / `cargo install --git` until package names are remapped (tracked for a follow-up).
-
-Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows, attaches assets to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
+Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows, attaches assets to the GitHub Release, signs `release.json` for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 
 ## Docs
 

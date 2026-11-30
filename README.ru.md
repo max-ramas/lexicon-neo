@@ -10,7 +10,7 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust)](https://www.rust-lang.org/)
-[![Crates.io](https://img.shields.io/crates/v/lexn)](https://crates.io/crates/lexn)
+[![Crates.io](https://img.shields.io/crates/v/lexicon-neo)](https://crates.io/crates/lexicon-neo)
 [![Release](https://img.shields.io/github/v/release/max-ramas/lexicon-neo?color=blue)](https://github.com/max-ramas/lexicon-neo/releases)
 ![Downloads](https://img.shields.io/github/downloads/max-ramas/lexicon-neo/total)
 ![CI](https://github.com/max-ramas/lexicon-neo/actions/workflows/ci.yml/badge.svg)
@@ -119,19 +119,21 @@ cargo run -p lexn -- --help
 ## Установка
 
 ```bash
-# Homebrew (общий tap RMS) — предпочтительно
+# crates.io (пакет lexicon-neo → бинарник `lexn`)
+cargo install lexicon-neo --locked
+
+# Готовый бинарник (GitHub Releases)
+cargo binstall lexicon-neo
+
+# Homebrew (общий tap RMS)
 brew tap max-ramas/tap
 brew install lexn
 
-# Готовый бинарник с GitHub Releases
-cargo binstall --git https://github.com/max-ramas/lexicon-neo lexn
-# или скачать lexn_*_*.tar.gz / .zip со страницы Releases
+# Из клона
+cargo install --path crates/lexn --force
 
-# Из git / клона (имя бинарника по-прежнему `lexn`)
-cargo install --git https://github.com/max-ramas/lexicon-neo --locked
+lexn --version
 ```
-
-> **Замечание:** имя `lexn` на crates.io занято чужим проектом, а ряд `lexn-*` — плейсхолдерами. Пока пакеты не переименуют, используйте Homebrew / Releases / `cargo install --git`.
 
 Пайплайн: [docs/release.md](docs/release.md) · Homebrew: [docs/homebrew.md](docs/homebrew.md).
 

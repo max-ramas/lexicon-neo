@@ -59,7 +59,7 @@ After upload the workflow:
 ```bash
 cargo install lexicon-neo --locked
 cargo binstall lexicon-neo
-brew tap max-ramas/tap && brew install lexn
+brew install max-ramas/tap/lexn
 ```
 
 Binary name: `lexn`. See [homebrew.md](homebrew.md).

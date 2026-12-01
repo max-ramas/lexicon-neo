@@ -7,7 +7,7 @@
 # lexn — Lexicon Neo
 
 **Текстовый редактор и файловый менеджер в стиле десктопа — в терминале.**  
-Привычные меню, мышь, стандартные шорткаты, Markdown-просмотр и мгновенный shell — один бинарник ~17 МБ.
+Привычные меню, мышь, стандартные шорткаты, Markdown-просмотр и мгновенный shell — в одном бинарнике: `lexn` (~19 МБ) или [`lexnm`](#lexnm-для-alpine-и-docker) (~2 МБ) для Alpine и Docker.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust)](https://www.rust-lang.org/)
@@ -59,7 +59,7 @@ TUI, который ведёт себя как небольшой десктоп
 
 В разработке и DevOps есть задачи, где лёгкость важнее богатой подсветки кода. `lexnm` (Lexicon Neo Mini) сделан для образов Alpine и Docker: удобство и мощь Lexicon Neo в одном статическом бинарнике около 2 МБ, а размер сэкономлен на некритичных частях. Подсветка кода упрощена — тот, кто дошёл до сборки образов Alpine и Docker, легко с этим справится :)
 
-Что именно отличается: [docs/mini.md](docs/mini.md).
+Всё описанное на этой странице относится к обоим, кроме того, что названо в [таблице сравнения](#сравнение) и [docs/mini.md](docs/mini.md): подсветка, размер, платформы и способ соединения у `--check-update`.
 
 ## Скачать
 
@@ -72,7 +72,7 @@ TUI, который ведёт себя как небольшой десктоп
 | macOS (Apple Silicon) | [.pkg](https://update.rms-ds.com/get/lexn/pkg?platform=darwin&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=darwin&arch=arm64&src=readme) | — |
 | Windows x64 | [.msi](https://update.rms-ds.com/get/lexn/msi?platform=windows&arch=amd64&src=readme) · [.zip](https://update.rms-ds.com/get/lexn/zip?platform=windows&arch=amd64&src=readme) | — |
 
-`lexnm` в образе:
+`lexnm` в образе (архитектуру подставляет BuildKit):
 
 ```dockerfile
 FROM alpine:3.22
@@ -115,6 +115,8 @@ RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${
 | Размер бинарника | ~18–19 MiB | **~1.7–2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Возможности
+
+Одинаковы в `lexn` и `lexnm`; в `lexnm` проще только подсветка кода.
 
 | Область | Что есть |
 | --- | --- |
@@ -175,15 +177,26 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
+Для `lexnm` есть [готовые архивы](#скачать); собрать его из crates.io можно так (на ARM — `aarch64-unknown-linux-musl`):
+
+```bash
+rustup target add x86_64-unknown-linux-musl
+cargo install lexicon-neo --locked --target x86_64-unknown-linux-musl \
+  --profile mini --no-default-features --features mini --bin lexnm
+lexnm --version
+```
+
 Готовые файлы, в том числе `lexnm` для Alpine / Docker: [Скачать](#скачать).
 
-Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс манифесты релиза `lexn` и `lexnm` для update center при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
+Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), статические архивы `lexnm` для Linux, плюс манифесты релиза `lexn` и `lexnm` для update center при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
 
 ### Обновление, откат и подписи
 
-`lexn --check-update` сообщает, вышла ли новая версия; обновляйтесь тем же способом, каким ставили. Откат — установка прошлой версии (`cargo install lexicon-neo --version X.Y.Z --locked` или старый файл из [Releases](https://github.com/max-ramas/lexicon-neo/releases)). Программа и `.pkg` для macOS подписаны Developer ID и нотаризованы Apple. Файлы для Windows **не подписаны**, система об этом предупредит.
+`lexn --check-update` сообщает, вышла ли новая версия; обновляйтесь тем же способом, каким ставили. Откат — установка прошлой версии (`cargo install lexicon-neo --version X.Y.Z --locked` или старый файл из [Releases](https://github.com/max-ramas/lexicon-neo/releases)). С `lexnm --check-update` так же: скачайте новый архив или пересоберите образ; прошлая версия лежит там же, в Releases. Программа и `.pkg` для macOS подписаны Developer ID и нотаризованы Apple. Файлы для Windows **не подписаны**, система об этом предупредит. Манифесты релиза обоих продуктов подписаны, и `--check-update` проверяет эту подпись.
 
 ## Ваши данные
+
+`lexn` и `lexnm` обращаются с файлами одинаково и используют общий каталог `~/.config/lexn/`.
 
 - **Кодировки `.lex`:** определяются при открытии (CP866 / UTF-8), выбираются при «Сохранить как», меняются по `Ctrl+K N`, задаются ключом `--encoding cp866|cp1251|utf8`. Символы, не помещающиеся в кодировку, молча не заменяются.
 - **Вопрос перед потерей:** файл, изменённый вне lexn, существующий файл при «Сохранить как», копирование и перенос поверх существующих файлов и замена по проекту — сначала спрашивают.
@@ -198,6 +211,7 @@ Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — �
 | [docs/keymap.md](docs/keymap.md) | Action и профили |
 | [docs/cli-ux.md](docs/cli-ux.md) | TTY vs флаги |
 | [docs/release.md](docs/release.md) | Готовность релиза и пайплайн |
+| [docs/homebrew.md](docs/homebrew.md) | Tap и формула |
 | [docs/mini.md](docs/mini.md) | `lexnm`, маленькая сборка для Alpine / Docker |
 | [docs/vision.md](docs/vision.md) | Фокус продукта |
 

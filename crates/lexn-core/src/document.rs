@@ -818,7 +818,7 @@ impl Document {
         if line == 0 {
             return;
         }
-        self.set_line_char_col(line - 1, col);
+        self.move_to_line(line, col, line - 1);
     }
 
     pub fn move_down(&mut self) {
@@ -826,7 +826,20 @@ impl Document {
         if line + 1 >= self.len_lines() {
             return;
         }
-        self.set_line_char_col(line + 1, col);
+        self.move_to_line(line, col, line + 1);
+    }
+
+    /// Go to `target` keeping the screen column, so table borders stay in reach.
+    fn move_to_line(&mut self, line: usize, col: usize, target: usize) {
+        let text = |l: usize| {
+            let (s, e) = self.line_byte_range(l).unwrap_or((0, 0));
+            let mut t = self.text_slice_string(s, e);
+            t.truncate(t.trim_end_matches(['\n', '\r']).len());
+            t
+        };
+        let cell: usize = text(line).chars().take(col).map(crate::char_cells).sum();
+        let col = crate::col_at_cell(text(target).chars(), cell);
+        self.set_line_char_col(target, col);
     }
 
     pub fn set_line_char_col(&mut self, line: usize, col: usize) {

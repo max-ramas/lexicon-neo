@@ -29,6 +29,10 @@ UI never branches on raw key codes for commands; it calls `keymap.resolve` → `
 
 `Ctrl+W`, **File / Window → Close document** or the `[×]` at the right end of the menu bar close the active document. With unsaved changes lexn asks first: save and close (an untitled buffer goes through Save as), close without saving, or cancel. The next open document takes its place (after the last one, the first). Closing the only document leaves an empty buffer under the file manager; quitting stays on `Ctrl+Q`.
 
+## Tables
+
+Soft wrap never breaks a table row: Markdown pipe tables (in `.md` files) and rows drawn with box characters stay on one screen line and pan sideways together as the cursor moves. Markdown view (`Ctrl+K M`) and Quick Look draw Markdown tables as a grid fitted to the pane, wrapping long text inside its cell. Neither changes the file.
+
 ## Lotus menu
 
 F10 or Esc toggles the top Lotus menu. Arrows navigate; Enter activates; Esc/F10 closes.

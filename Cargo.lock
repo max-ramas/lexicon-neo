@@ -596,6 +596,7 @@ name = "lexn-core"
 version = "0.3.0"
 dependencies = [
  "ropey",
+ "unicode-width 0.2.0",
 ]
 
 [[package]]

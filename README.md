@@ -17,7 +17,7 @@ Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant
 ![CI](https://github.com/max-ramas/lexicon-neo/actions/workflows/ci.yml/badge.svg)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows*-lightgrey)](#install)
 
-[Why](#why) • [Compare](#compare) • [Features](#features) • [Quick start](#quick-start) • [Keys](#keys) • [Install](#install) • [Docs](#docs) • [License](#license)
+[Why](#why) • [lexnm](#lexnm-for-alpine-and-docker) • [Download](#download) • [Compare](#compare) • [Features](#features) • [Quick start](#quick-start) • [Keys](#keys) • [Install](#install) • [Docs](#docs) • [License](#license)
 
 \*Windows is best-effort (TTY reclaim / PowerShell clipboard).
 
@@ -29,7 +29,9 @@ Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant
 >
 > **lexn** is local-first. The editor itself never opens a network connection: no telemetry, no analytics, no file uploads. Installers and `cargo binstall` only fetch release assets when you ask them to.
 >
-> The one exception is explicit: `lexn --check-update` asks [`update.rms-ds.com`](https://update.rms-ds.com) whether a newer release exists. The request carries the channel, OS, CPU architecture and your version (no account, no file names or contents); like any web request it exposes your IP address to the server. Nothing is downloaded or installed. Set `LEXN_NO_UPDATE_CHECK=1` to disable it.
+> The one exception is explicit: `lexn --check-update` asks [`update.rms-ds.com`](https://update.rms-ds.com) whether a newer release exists. The request carries the channel, OS, CPU architecture and your version (no account, no file names or contents); like any web request it exposes your IP address to the server. Nothing is downloaded or installed. `lexnm --check-update` does the same through the system `curl` or `wget`. Set `LEXN_NO_UPDATE_CHECK=1` to disable it.
+>
+> The [download links](#download) point to the same server, which counts downloads (the links are marked `src=readme`).
 
 ---
 
@@ -51,40 +53,66 @@ You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers
 
 The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** keeps that muscle memory on a modern Rust stack (rope buffer, atomic saves, tree-sitter, git gutter) without becoming a DOS word processor.
 
-**Status:** early beta / dogfood (`0.2.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
+**Status:** early beta / dogfood (`0.3.0`). See [docs/release.md](docs/release.md) before trusting sole copies of important files.
+
+## lexnm for Alpine and Docker
+
+Development and DevOps work also has places where a light binary matters more than rich highlighting. `lexnm` (Lexicon Neo Mini) is made for Alpine and Docker images: the convenience and power of Lexicon Neo in one static binary of about 2 MB, with the size saved on parts that are not critical. Syntax highlighting is simplified — whoever has got as far as building Alpine and Docker images will cope with that easily :)
+
+What exactly differs: [docs/mini.md](docs/mini.md).
+
+## Download
+
+The links always serve the latest release from [update.rms-ds.com](https://update.rms-ds.com).
+
+| System | `lexn` | `lexnm` |
+| --- | --- | --- |
+| Linux x86_64 | [.deb](https://update.rms-ds.com/get/lexn/deb?platform=linux&arch=amd64&src=readme) · [.rpm](https://update.rms-ds.com/get/lexn/rpm?platform=linux&arch=amd64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=linux&arch=amd64&src=readme) | [.tar.gz](https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=amd64&src=readme) |
+| Linux aarch64 | [.deb](https://update.rms-ds.com/get/lexn/deb?platform=linux&arch=arm64&src=readme) · [.rpm](https://update.rms-ds.com/get/lexn/rpm?platform=linux&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=linux&arch=arm64&src=readme) | [.tar.gz](https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=arm64&src=readme) |
+| macOS (Apple Silicon) | [.pkg](https://update.rms-ds.com/get/lexn/pkg?platform=darwin&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=darwin&arch=arm64&src=readme) | — |
+| Windows x64 | [.msi](https://update.rms-ds.com/get/lexn/msi?platform=windows&arch=amd64&src=readme) · [.zip](https://update.rms-ds.com/get/lexn/zip?platform=windows&arch=amd64&src=readme) | — |
+
+`lexnm` in an image:
+
+```dockerfile
+FROM alpine:3.22
+ARG TARGETARCH=amd64
+RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${TARGETARCH}&src=readme" \
+    | tar -xz -C /usr/local/bin lexnm
+```
 
 ## Compare
 
 Legend: **✅** on by default / ready to use · **⚠️ built-in** available without plugins but needs enablement or is a different UX · **⚠️ plugin** needs a plugin · **❌** not available.
 
-| Feature | nano | micro | vim | **lexn** |
-| --- | --- | --- | --- | --- |
-| Learning curve | Low (cryptic chords) | Zero (GUI-like) | High (modes) | **Zero** (menus + F-keys) |
-| Mouse | ⚠️ built-in (often off by default) | ✅ | ⚠️ built-in (`set mouse=a`) | ✅ on by default (menus, FM, dialogs, select) |
-| Dual-pane file manager | ❌ | ❌ | ❌ | ✅ FAR-style |
-| File ops (cp / mv / rm / mkdir) | ❌ | ❌ | ⚠️ shell / netrw | ✅ F5–F8 |
-| Attributes (chmod) | ❌ | ❌ | ❌ | ✅ Ctrl+A |
-| Quick Look + folder size (Space) | ❌ | ❌ | ❌ | ✅ |
-| Multi-document | ⚠️ built-in buffers (not windows) | ✅ tabs | ✅ buffers + tabs | ✅ ≤10 windows (Alt+1…9) |
-| Native chords (Ctrl+C/V/Z/S) | ❌ | ✅ | ⚠️ remap / modes | ✅ (+ Select all) |
-| Dual keymap (modern / classic) | ❌ | ❌ | ❌ | ✅ live switch |
-| Soft wrap | ⚠️ | ✅ | ⚠️ built-in | ✅ paragraph gutter |
-| Syntax highlighting | ⚠️ basic | ✅ | ✅ | ✅ tree-sitter |
-| Git gutter + Diff vs HEAD | ❌ | ⚠️ plugin | ⚠️ plugin | ✅ built-in |
-| Embedded subshell | ❌ | ❌ | ✅ `:terminal` | ✅ Ctrl+O FAR/MC toggle |
-| Rectangular blocks | ❌ | ❌ | ✅ visual-block (modal) | ✅ modeless |
-| Multi-cursor | ❌ | ❌ | ⚠️ plugin | ✅ grouped undo |
-| Secondary clipboard | ❌ | ❌ | ✅ registers | ✅ pocket |
-| OSC 52 (SSH clipboard) | ❌ | ❌ | ⚠️ plugin / term | ✅ (+ OS clipboard) |
-| Box-draw / table join | ❌ | ❌ | ❌ | ✅ auto-join |
-| Markdown preview | ❌ | ❌ | ⚠️ plugin | ✅ |
-| Project search / replace | ❌ | ❌ | ✅ `:grep` / `:vimgrep` (+ replace) | ✅ project UI |
-| `[[wikilink]]` / wiki panel | ❌ | ❌ | ⚠️ plugin | ✅ |
-| Session restore | ❌ | ⚠️ | ✅ `:mksession` | ✅ buffers, views, theme |
-| `.lex` (CP866 / UTF-8) | ❌ | ❌ | ❌ | ✅ |
-| Themes | ❌ | ✅ | ✅ | ✅ 7 built-ins + editor |
-| Deploy | system package | one binary | often + runtime files | **one binary**, no separate runtime to install |
-| Binary size (approx.) | ~100 KiB | ~10 MiB | ~3 MiB | ~17 MiB |
+| Feature | **lexn** | **lexnm** | nano | micro | vim |
+| --- | --- | --- | --- | --- | --- |
+| Learning curve | **Zero** (menus + F-keys) | **Zero** (menus + F-keys) | Low (cryptic chords) | Zero (GUI-like) | High (modes) |
+| Mouse | ✅ on by default (menus, FM, dialogs, select) | ✅ on by default (menus, FM, dialogs, select) | ⚠️ built-in (often off by default) | ✅ | ⚠️ built-in (`set mouse=a`) |
+| Dual-pane file manager | ✅ FAR-style | ✅ FAR-style | ❌ | ❌ | ❌ |
+| File ops (cp / mv / rm / mkdir) | ✅ F5–F8 | ✅ F5–F8 | ❌ | ❌ | ⚠️ shell / netrw |
+| Attributes (chmod) | ✅ Ctrl+A | ✅ Ctrl+A | ❌ | ❌ | ❌ |
+| Quick Look + folder size (Space) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Multi-document | ✅ ≤10 windows (Alt+1…9) | ✅ ≤10 windows (Alt+1…9) | ⚠️ built-in buffers (not windows) | ✅ tabs | ✅ buffers + tabs |
+| Native chords (Ctrl+C/V/Z/S) | ✅ (+ Select all) | ✅ (+ Select all) | ❌ | ✅ | ⚠️ remap / modes |
+| Dual keymap (modern / classic) | ✅ live switch | ✅ live switch | ❌ | ❌ | ❌ |
+| Soft wrap | ✅ paragraph gutter | ✅ paragraph gutter | ⚠️ | ✅ | ⚠️ built-in |
+| Syntax highlighting | ✅ tree-sitter | ✅ lightweight (comments, strings, keywords) | ⚠️ basic | ✅ | ✅ |
+| Git gutter + Diff vs HEAD | ✅ built-in | ✅ built-in | ❌ | ⚠️ plugin | ⚠️ plugin |
+| Embedded subshell | ✅ Ctrl+O FAR/MC toggle | ✅ Ctrl+O FAR/MC toggle | ❌ | ❌ | ✅ `:terminal` |
+| Rectangular blocks | ✅ modeless | ✅ modeless | ❌ | ❌ | ✅ visual-block (modal) |
+| Multi-cursor | ✅ grouped undo | ✅ grouped undo | ❌ | ❌ | ⚠️ plugin |
+| Secondary clipboard | ✅ pocket | ✅ pocket | ❌ | ❌ | ✅ registers |
+| OSC 52 (SSH clipboard) | ✅ (+ OS clipboard) | ✅ (+ OS clipboard) | ❌ | ❌ | ⚠️ plugin / term |
+| Box-draw / table join | ✅ auto-join | ✅ auto-join | ❌ | ❌ | ❌ |
+| Markdown preview | ✅ | ✅ | ❌ | ❌ | ⚠️ plugin |
+| Project search / replace | ✅ project UI | ✅ project UI | ❌ | ❌ | ✅ `:grep` / `:vimgrep` (+ replace) |
+| `[[wikilink]]` / wiki panel | ✅ | ✅ | ❌ | ❌ | ⚠️ plugin |
+| Session restore | ✅ buffers, views, theme | ✅ buffers, views, theme | ❌ | ⚠️ | ✅ `:mksession` |
+| `.lex` (CP866 / UTF-8) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Themes | ✅ 7 built-ins + editor | ✅ 7 built-ins + editor | ❌ | ✅ | ✅ |
+| Deploy | **one binary**, no separate runtime to install | **one static binary** for Alpine / Docker (Linux x86_64 / aarch64) | system package | one binary | often + runtime files |
+| Binary size (approx.) | ~17–19 MiB | **~2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Features
 
@@ -153,7 +181,7 @@ ThemeDefault → Syntax → DocumentMarkup (.lex) → Selection
 | `lexicon-neo` | **Only crates.io package** — installs the `lexn` binary |
 | `lexn-core` | Rope, markup, pocket, undo (workspace, not published) |
 | `lexn-tui` | Lexicon chrome, FM, dialogs (workspace, not published) |
-| `lexn-highlight` | Themes + tree-sitter (workspace, not published) |
+| `lexn-highlight` | Themes + tree-sitter, lightweight scanner for `lexnm` (workspace, not published) |
 | `lexn-io` | UTF-8 / `.lex` codecs (workspace, not published) |
 | `lexn-i18n` | UI catalogs (workspace, not published) |
 
@@ -189,7 +217,7 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
-**Alpine / Docker:** `lexnm`, the same editor as a small static musl binary — see [docs/mini.md](docs/mini.md).
+Ready-made files, including `lexnm` for Alpine / Docker: [Download](#download).
 
 Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style) — attaches them to the GitHub Release, signs the `lexn` and `lexnm` release manifests for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 

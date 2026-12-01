@@ -7,8 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-01
+
 ### Added
-- `lexnm` (Lexicon Neo Mini): a small static musl build for Alpine and Docker with a built-in lightweight highlighter; `--check-update` there uses the system `curl` or `wget` ([docs/mini.md](docs/mini.md))
+- `lexnm` (Lexicon Neo Mini): a static musl build of about 2 MB for Alpine and Docker (Linux x86_64 / aarch64) with a built-in lightweight highlighter; `--check-update` there uses the system `curl` or `wget` ([docs/mini.md](docs/mini.md)). It is its own product on the update center
+- README: download links to the update center
+
+### Changed
+- The `.lex` code pages (CP866, Windows-1251) are built in instead of coming from `encoding_rs`; same results, smaller binary
+- Release manifests on GitHub are named by product: `release.lexn.json`, `release.lexnm.json`
 
 ## [0.2.0] — 2026-11-30
 
@@ -88,6 +95,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### License
 - AGPL-3.0-only
 
-[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.3.0
+[0.2.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.2.0
 [0.1.1]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.1
 [0.1.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.0

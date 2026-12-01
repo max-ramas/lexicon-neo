@@ -6,6 +6,8 @@ pub enum Action {
     // --- modern / universal ---
     Quit,
     Save,
+    /// Close the active document; asks first when it has unsaved changes.
+    CloseDocument,
     Undo,
     Redo,
     ToggleGutter,

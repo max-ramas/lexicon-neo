@@ -119,6 +119,7 @@ Legend: **✅** on by default / ready to use · **⚠️ built-in** available wi
 | Area | What you get |
 | --- | --- |
 | **Chrome** | Lotus menu bar, F1–F10 strip (Alt / Shift / Ctrl+K layers), dual FAR-style file manager panels |
+| **Documents** | Up to 10 open; `Ctrl+W` or `[×]` closes the active one (asks about unsaved changes) and shows the next |
 | **Editing** | Rope document, undo/redo (grouped multi-cursor), linear/rect blocks, pocket + OSC 52 / OS clipboard |
 | **Keymaps** | `modern` and `classic` Lexicon profiles → one Action registry ([docs/keymap.md](docs/keymap.md)) |
 | **Views** | Soft wrap (paragraph gutter), Markdown render, hex view, git diff vs HEAD |

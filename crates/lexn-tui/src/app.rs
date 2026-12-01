@@ -47,7 +47,7 @@ use crate::markup_chord::{self, MarkupContext};
 use crate::md_preview::{self, RichLine};
 use crate::menu::{
     BufferMenuItem, LotusMenu, MenuBar, MenuChecks, MenuDropdown, MenuEntry, WINDOW_MENU_IDX,
-    dropdown_rect, menu_entries, menu_title_hit_ranges,
+    close_button_range, dropdown_rect, menu_entries, menu_title_hit_ranges,
 };
 use crate::recovery::Recovery;
 use crate::session::Session;
@@ -86,6 +86,8 @@ pub struct App {
     pub wiki: WikiPanel,
     /// After Save-as from quit-confirm, exit if save succeeded.
     pub quit_after_save: bool,
+    /// Close the active document once the save in progress has written it.
+    close_after_save: bool,
     /// F-bar layer from held modifiers / Ctrl+K wait.
     pub hint_layer: ModifierLayer,
     pub ctrlk_pending: bool,
@@ -174,6 +176,7 @@ impl App {
             grep: GrepOverlay::default(),
             wiki: WikiPanel::default(),
             quit_after_save: false,
+            close_after_save: false,
             hint_layer: ModifierLayer::None,
             ctrlk_pending: false,
             select_armed: false,
@@ -520,19 +523,24 @@ impl App {
         );
     }
 
+    /// File name of buffer `index`, or the untitled mark.
+    fn doc_title(&self, index: usize) -> String {
+        self.docs[index]
+            .path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .map(str::to_string)
+            .unwrap_or_else(|| "[new]".into())
+    }
+
     fn buffer_menu_items(&self) -> Vec<BufferMenuItem> {
         self.docs
             .iter()
             .enumerate()
             .map(|(i, doc)| BufferMenuItem {
                 doc_idx: i,
-                title: doc
-                    .path
-                    .as_ref()
-                    .and_then(|p| p.file_name())
-                    .and_then(|n| n.to_str())
-                    .map(str::to_string)
-                    .unwrap_or_else(|| "[new]".into()),
+                title: self.doc_title(i),
                 active: i == self.active,
                 dirty: doc.dirty,
             })
@@ -561,7 +569,7 @@ impl App {
     /// Quit path: confirm if dirty, else exit.
     fn request_quit(&mut self) -> LoopControl {
         if self.any_dirty() {
-            self.quit_after_save = false;
+            self.abort_after_save();
             self.menu.close();
             self.help.close();
             self.explorer.close();
@@ -822,7 +830,8 @@ impl App {
                     self.md_rich_cache.clear();
                     self.doc_mut().view_md_render = false;
                 }
-                if self.macros.recording {
+                // Closing asks questions, so it is not something to replay.
+                if self.macros.recording && a != Action::CloseDocument {
                     self.macros.push(&a);
                 }
                 let ctrl = self.dispatch(a);
@@ -855,19 +864,13 @@ impl App {
     }
 
     fn handle_dialog_key(&mut self, key: KeyEvent) -> LoopControl {
-        let pending_quit_flow = self.quit_after_save
-            || self.dialog.kind == Some(DialogKind::QuitConfirm)
-            || self.dialog.kind == Some(DialogKind::SaveAs)
-            || self.dialog.kind == Some(DialogKind::Chmod);
         if let Some(submit) = self.dialog.handle_key(key) {
             return self.apply_dialog_submit(submit);
         }
-        // Esc cancelled quit / save-as-from-quit — stay in editor.
+        // Esc cancelled a question: nothing waits for it any more.
         if !self.dialog.open {
             self.pending = None;
-            if pending_quit_flow {
-                self.quit_after_save = false;
-            }
+            self.abort_after_save();
         }
         LoopControl::Continue
     }
@@ -904,7 +907,13 @@ impl App {
     fn cancel_dialog(&mut self) {
         self.dialog.close();
         self.pending = None;
+        self.abort_after_save();
+    }
+
+    /// Forget that quitting or closing was waiting for a save.
+    fn abort_after_save(&mut self) {
         self.quit_after_save = false;
+        self.close_after_save = false;
     }
 
     fn handle_wiki_key(&mut self, key: KeyEvent) -> LoopControl {
@@ -1058,6 +1067,7 @@ impl App {
             DialogKind::SaveAs => {
                 let path = PathBuf::from(submit.input.trim());
                 if path.as_os_str().is_empty() {
+                    self.abort_after_save();
                     self.status_message = self.catalog.t("dialog.empty").into();
                     return LoopControl::Continue;
                 }
@@ -1850,6 +1860,7 @@ impl App {
     fn dispatch_menu_item(&mut self, item: &str) -> LoopControl {
         let action = match item {
             "menu.item.quit" => Action::Quit,
+            "menu.item.close" => Action::CloseDocument,
             "menu.item.save" => Action::Save,
             "menu.item.save_as" => Action::SaveAs,
             "menu.item.encoding" => Action::PickEncoding,
@@ -1906,7 +1917,11 @@ impl App {
     pub fn dispatch(&mut self, action: Action) -> LoopControl {
         match action {
             Action::Quit => return self.request_quit(),
-            Action::Save => self.save(),
+            Action::Save => {
+                self.abort_after_save();
+                self.save();
+            }
+            Action::CloseDocument => self.request_close(),
             Action::ChmodAttr => self.open_chmod_dialog(),
             Action::ToggleExecute => self.toggle_execute_target(),
             Action::Undo => self.doc_mut().undo(),
@@ -2212,6 +2227,7 @@ impl App {
                 return LoopControl::SuspendShell;
             }
             Action::SaveAs => {
+                self.abort_after_save();
                 self.menu.close();
                 self.dialog.open_kind(DialogKind::SaveAs);
                 if let Some(p) = self.doc().path.clone() {
@@ -2634,6 +2650,18 @@ impl App {
         }
         // Menu bar strip always wins (even over an open dropdown).
         if point_in_rect(col, row, self.layout_menu) {
+            // A question left behind would be answered for another document.
+            if self.dialog.open {
+                self.cancel_dialog();
+            }
+            let close =
+                close_button_range(&self.catalog, self.layout_menu.x, self.layout_menu.width);
+            if close.is_some_and(|(x0, x1)| col >= x0 && col < x1) {
+                self.menu.close();
+                self.help.close();
+                self.dispatch(Action::CloseDocument);
+                return;
+            }
             let ranges =
                 menu_title_hit_ranges(&self.catalog, self.layout_menu.x, self.layout_menu.width);
             let idx = ranges
@@ -3275,3 +3303,6 @@ mod quit_flow_tests {
         let _ = std::fs::remove_file(&path);
     }
 }
+
+#[cfg(test)]
+mod close_tests;

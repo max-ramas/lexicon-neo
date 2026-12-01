@@ -61,6 +61,10 @@ Every command realigns the table by screen width, keeps the `:--:` alignment mar
 
 Lines join into corners, tees and crosses, including single with double (`╒ ╫ ╪`); all of them can be saved in CP866 `.lex` files. Drawing overwrites what is in the cell and pads short lines; each step is one undo step. Many terminals (macOS Terminal, iTerm2 by default) do not send `Alt+←/→` as arrows: use the pen (`Tab`) or enable Option as Meta / `Esc+`.
 
+## Symbols and emoji
+
+`Ctrl+K ;` or **Text → Symbols and emoji…** opens a searchable list. Type a short name (`:check`, `:warn`, `:rocket`, `:table`; the colon is optional) or a word in English or Russian, move with the arrows or the wheel, press Enter or click to insert at the cursor. Not every symbol fits a CP866 / Windows-1251 `.lex` file; lexn asks for another encoding when saving.
+
 ## Lotus menu
 
 F10 or Esc toggles the top Lotus menu. Arrows navigate; Enter activates; Esc/F10 closes.

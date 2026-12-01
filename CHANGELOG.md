@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Close the active document: `Ctrl+W`, File / Window menu, or `[×]` in the menu bar; unsaved changes are asked about, and the next open document is shown
+
 ## [0.3.0] — 2026-12-01
 
 ### Added

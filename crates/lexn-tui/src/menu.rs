@@ -50,6 +50,7 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
             "menu.item.save_as",
             "menu.item.encoding",
             "menu.item.chmod",
+            "menu.item.close",
             "menu.item.quit",
         ],
         1 => &[
@@ -96,7 +97,11 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
             "menu.item.ui_lang",
             "menu.item.keymap",
         ],
-        WINDOW_MENU_IDX => &["menu.item.next_win", "menu.item.prev_win"],
+        WINDOW_MENU_IDX => &[
+            "menu.item.next_win",
+            "menu.item.prev_win",
+            "menu.item.close",
+        ],
         _ => &["menu.item.help", "menu.item.about"],
     }
 }
@@ -292,6 +297,20 @@ pub fn menu_title_hit_ranges(
     out
 }
 
+/// Clickable "close document" mark at the right end of the menu bar.
+const CLOSE_BUTTON: &str = "[×]";
+
+/// Screen X range of the close button; `None` when the titles leave no room.
+pub fn close_button_range(catalog: &Catalog, area_x: u16, area_width: u16) -> Option<(u16, u16)> {
+    let titles_end = menu_title_hit_ranges(catalog, area_x, area_width)
+        .last()
+        .map(|(_, _, x1)| *x1)
+        .unwrap_or(area_x);
+    let x1 = area_x.saturating_add(area_width).saturating_sub(1);
+    let x0 = x1.saturating_sub(CLOSE_BUTTON.chars().count() as u16);
+    (x0 > titles_end).then_some((x0, x1))
+}
+
 /// Left edge X of the dropdown for `menu_idx` (aligned under the title).
 pub fn menu_dropdown_x(catalog: &Catalog, area_x: u16, area_width: u16, menu_idx: usize) -> u16 {
     menu_title_hit_ranges(catalog, area_x, area_width)
@@ -329,6 +348,9 @@ impl Widget for MenuBar<'_> {
         Paragraph::new(Line::from(spans))
             .style(normal)
             .render(area, buf);
+        if let Some((x0, _)) = close_button_range(self.catalog, area.x, area.width) {
+            buf.set_string(x0, area.y, CLOSE_BUTTON, normal);
+        }
     }
 }
 
@@ -490,7 +512,7 @@ mod tests {
             },
         ];
         let rows = menu_entries(WINDOW_MENU_IDX, &buffers);
-        assert_eq!(rows.len(), 4);
+        assert_eq!(rows.len(), 5);
         match &rows[0] {
             MenuEntry::Buffer(b) => {
                 assert_eq!(b.title, "a.md");
@@ -504,5 +526,6 @@ mod tests {
         }
         assert!(matches!(rows[2], MenuEntry::Action("menu.item.next_win")));
         assert!(matches!(rows[3], MenuEntry::Action("menu.item.prev_win")));
+        assert!(matches!(rows[4], MenuEntry::Action("menu.item.close")));
     }
 }

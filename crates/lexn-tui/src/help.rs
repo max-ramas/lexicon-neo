@@ -41,6 +41,7 @@ pub const HELP_ROWS: &[(&str, &str)] = &[
     ("Ctrl+N / Ctrl+P", "help.key.windows"),
     ("Alt+F9", "help.key.maximize"),
     ("Ctrl+S", "help.key.save"),
+    ("Ctrl+W / [×]", "help.key.close"),
     ("Ctrl+Q", "help.key.quit"),
     ("Ctrl+A", "help.key.select_all"),
     ("Ctrl+C / X / V", "help.key.clipboard"),

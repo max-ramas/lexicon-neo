@@ -119,6 +119,7 @@ RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${
 | Область | Что есть |
 | --- | --- |
 | **Chrome** | Меню Lotus, полоса F1–F10 (слои Alt / Shift / Ctrl+K), двухпанельный FM в духе FAR |
+| **Документы** | До 10 открытых; `Ctrl+W` или `[×]` закрывает текущий (о несохранённых правках спрашивает) и показывает следующий |
 | **Правка** | Rope, undo/redo (групповой multi-cursor), блоки, карман + OSC 52 / системный буфер |
 | **Клавиши** | Профили `modern` и `classic` → один реестр Action ([docs/keymap.md](docs/keymap.md)) |
 | **Виды** | Soft wrap, Markdown, hex, diff vs HEAD |

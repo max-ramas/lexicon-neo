@@ -96,6 +96,11 @@ impl Keymap {
         // --- modern Ctrl-* (always available) ---
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('q'), Action::Quit);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('s'), Action::Save);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('w'),
+            Action::CloseDocument,
+        );
         // Undo/Redo: Ctrl/Cmd+Z; Redo also Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z.
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('z'), Action::Undo);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('y'), Action::Redo);

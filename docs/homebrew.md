@@ -3,8 +3,7 @@
 Shared tap: [max-ramas/homebrew-tap](https://github.com/max-ramas/homebrew-tap) → `brew tap max-ramas/tap`.
 
 ```bash
-brew tap max-ramas/tap
-brew install lexn
+brew install max-ramas/tap/lexn
 lexn --version
 ```
 

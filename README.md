@@ -7,7 +7,7 @@
 # lexn — Lexicon Neo
 
 **A desktop-style text editor and file manager for your terminal.**  
-Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant shell access — in a single ~17 MB binary.
+Familiar menus, mouse support, standard shortcuts, Markdown preview, and instant shell access — in a single binary: `lexn` (~19 MB), or [`lexnm`](#lexnm-for-alpine-and-docker) (~2 MB) for Alpine and Docker.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-1.85%2B-orange?logo=rust)](https://www.rust-lang.org/)
@@ -59,7 +59,7 @@ The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** ke
 
 Development and DevOps work also has places where a light binary matters more than rich highlighting. `lexnm` (Lexicon Neo Mini) is made for Alpine and Docker images: the convenience and power of Lexicon Neo in one static binary of about 2 MB, with the size saved on parts that are not critical. Syntax highlighting is simplified — whoever has got as far as building Alpine and Docker images will cope with that easily :)
 
-What exactly differs: [docs/mini.md](docs/mini.md).
+Everything on this page applies to both, except what the [comparison table](#compare) and [docs/mini.md](docs/mini.md) list: highlighting, size, platforms and the way `--check-update` connects.
 
 ## Download
 
@@ -72,11 +72,11 @@ The links always serve the latest release from [update.rms-ds.com](https://updat
 | macOS (Apple Silicon) | [.pkg](https://update.rms-ds.com/get/lexn/pkg?platform=darwin&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=darwin&arch=arm64&src=readme) | — |
 | Windows x64 | [.msi](https://update.rms-ds.com/get/lexn/msi?platform=windows&arch=amd64&src=readme) · [.zip](https://update.rms-ds.com/get/lexn/zip?platform=windows&arch=amd64&src=readme) | — |
 
-`lexnm` in an image:
+`lexnm` in an image (BuildKit picks the architecture):
 
 ```dockerfile
 FROM alpine:3.22
-ARG TARGETARCH=amd64
+ARG TARGETARCH
 RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${TARGETARCH}&src=readme" \
     | tar -xz -C /usr/local/bin lexnm
 ```
@@ -112,9 +112,11 @@ Legend: **✅** on by default / ready to use · **⚠️ built-in** available wi
 | `.lex` (CP866 / UTF-8) | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Themes | ✅ 7 built-ins + editor | ✅ 7 built-ins + editor | ❌ | ✅ | ✅ |
 | Deploy | **one binary**, no separate runtime to install | **one static binary** for Alpine / Docker (Linux x86_64 / aarch64) | system package | one binary | often + runtime files |
-| Binary size (approx.) | ~17–19 MiB | **~2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
+| Binary size (approx.) | ~18–19 MiB | **~1.7–2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Features
+
+The same in `lexn` and `lexnm`; only syntax highlighting is simpler in `lexnm`.
 
 | Area | What you get |
 | --- | --- |
@@ -208,8 +210,7 @@ cargo install lexicon-neo --locked
 cargo binstall lexicon-neo
 
 # Homebrew (shared RMS tap)
-brew tap max-ramas/tap
-brew install lexn
+brew install max-ramas/tap/lexn
 
 # From a clone
 cargo install --path crates/lexn --force
@@ -217,15 +218,26 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
+`lexnm` has [ready-made archives](#download); to build it from crates.io instead (on ARM use `aarch64-unknown-linux-musl`):
+
+```bash
+rustup target add x86_64-unknown-linux-musl
+cargo install lexicon-neo --locked --target x86_64-unknown-linux-musl \
+  --profile mini --no-default-features --features mini --bin lexnm
+lexnm --version
+```
+
 Ready-made files, including `lexnm` for Alpine / Docker: [Download](#download).
 
-Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style) — attaches them to the GitHub Release, signs the `lexn` and `lexnm` release manifests for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
+Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows — portable `.tar.gz`/`.zip` **and** native `.deb`/`.rpm`/`.pkg`/`.msi` (Memory-style), plus the static `lexnm` archives for Linux — attaches them to the GitHub Release, signs the `lexn` and `lexnm` release manifests for the RMS update center when secrets are present, publishes crates.io, and notifies the Homebrew tap. See [docs/release.md](docs/release.md) and [docs/homebrew.md](docs/homebrew.md).
 
 ### Upgrading, rollback and signatures
 
-`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). The macOS binary and `.pkg` are signed with a Developer ID and notarized by Apple. Windows files are **not code-signed**, so the system will warn about them.
+`lexn --check-update` says whether a newer release exists; upgrade with the tool you installed with. To go back, install the previous version (`cargo install lexicon-neo --version X.Y.Z --locked`, or the older asset from [Releases](https://github.com/max-ramas/lexicon-neo/releases)). `lexnm --check-update` works the same way: download the newer archive or rebuild the image; an older version is on the same Releases page. The macOS binary and `.pkg` are signed with a Developer ID and notarized by Apple. Windows files are **not code-signed**, so the system will warn about them. The release manifests of both products are signed, and `--check-update` verifies that signature.
 
 ## Your data
+
+`lexn` and `lexnm` treat files the same way and share `~/.config/lexn/`.
 
 - **`.lex` encodings:** detected on open (CP866 / UTF-8), chosen on Save as, changed with `Ctrl+K N`, forced with `--encoding cp866|cp1251|utf8`. Text that does not fit the encoding is never silently replaced.
 - **Questions before loss:** a file changed outside lexn, an existing Save as target, copy/move over existing files and project-wide replace all ask first.

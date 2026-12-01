@@ -953,65 +953,60 @@ impl Document {
         true
     }
 
-    /// Place a box stroke at cursor (overwrite if a char exists), weld neighbors.
+    /// Place a box stroke at cursor (overwrite if a char exists), weld the
+    /// neighboring lines to it and step right. One undo step.
     pub fn insert_box_stroke(&mut self, stroke: crate::boxdraw::BoxStroke) {
         let (line, col) = self.cursor_line_char_col();
-        let n = if line > 0 {
-            self.char_at_line_col(line - 1, col)
-        } else {
-            None
-        };
-        let s = self.char_at_line_col(line + 1, col);
-        let w = if col > 0 {
-            self.char_at_line_col(line, col - 1)
-        } else {
-            None
-        };
-        // Look at the cell to the right of cursor (existing neighbor before overwrite).
-        let e = self.char_at_line_col(line, col + 1);
+        let [n, e, s, w] = self.neighbors(line, col);
         let ch = crate::boxdraw::join_with_stroke(stroke, n, e, s, w);
-
-        if self.char_at_line_col(line, col).is_some() {
-            self.replace_char_at_line_col(line, col, ch);
-            // Move cursor one cell right for continuous drawing.
-            self.set_line_char_col(line, col + 1);
-        } else {
-            self.insert(&ch.to_string());
+        let mut ops = Vec::new();
+        self.put_char(line, col, ch, &mut ops);
+        let around = [
+            (line.checked_sub(1), Some(col)),
+            (Some(line + 1), Some(col)),
+            (Some(line), col.checked_sub(1)),
+            (Some(line), Some(col + 1)),
+        ];
+        for (l, c) in around {
+            let (Some(l), Some(c)) = (l, c) else {
+                continue;
+            };
+            let Some(current) = self.char_at_line_col(l, c) else {
+                continue;
+            };
+            let [n, e, s, w] = self.neighbors(l, c);
+            match crate::boxdraw::weld(current, n, e, s, w) {
+                Some(joined) if joined != current => self.put_char(l, c, joined, &mut ops),
+                _ => {}
+            }
         }
-
-        self.reweld_box_at(line.saturating_sub(1), col);
-        self.reweld_box_at(line + 1, col);
-        if col > 0 {
-            self.reweld_box_at(line, col - 1);
-        }
-        self.reweld_box_at(line, col + 1);
+        self.undo.push_group(ops);
+        self.clear_selection();
+        self.pending_edit = None; // full highlighter resync
+        self.set_line_char_col(line, col + 1);
     }
 
-    fn reweld_box_at(&mut self, line: usize, col: usize) {
-        let Some(cur) = self.char_at_line_col(line, col) else {
+    /// Chars to the north, east, south and west of a cell.
+    fn neighbors(&self, line: usize, col: usize) -> [Option<char>; 4] {
+        [
+            line.checked_sub(1)
+                .and_then(|l| self.char_at_line_col(l, col)),
+            self.char_at_line_col(line, col + 1),
+            self.char_at_line_col(line + 1, col),
+            col.checked_sub(1)
+                .and_then(|c| self.char_at_line_col(line, c)),
+        ]
+    }
+
+    /// Overwrite the char at `col` of an existing line, or append it at the end.
+    fn put_char(&mut self, line: usize, col: usize, ch: char, ops: &mut Vec<EditOp>) {
+        let Some(byte) = self.byte_at_line_char(line, col) else {
             return;
         };
-        if crate::boxdraw::BoxStroke::from_char(cur).is_none() {
-            return;
+        if let Some(old) = self.char_at_line_col(line, col) {
+            ops.extend(self.delete_range_ex(byte, byte + old.len_utf8(), false));
         }
-        let n = if line > 0 {
-            self.char_at_line_col(line - 1, col)
-        } else {
-            None
-        };
-        let s = self.char_at_line_col(line + 1, col);
-        let w = if col > 0 {
-            self.char_at_line_col(line, col - 1)
-        } else {
-            None
-        };
-        let e = self.char_at_line_col(line, col + 1);
-        let joined = crate::boxdraw::join_from_neighbors(n, e, s, w);
-        if joined != cur {
-            let saved = self.cursor.byte;
-            self.replace_char_at_line_col(line, col, joined);
-            self.cursor.byte = saved.min(self.len_bytes());
-        }
+        ops.push(self.insert_bytes_at(byte, &ch.to_string(), false));
     }
 
     /// Find next occurrence of `query` at or after `from` (byte). Wraps once.
@@ -1235,5 +1230,27 @@ mod tests {
         assert!(doc.take_pending_edit().is_none());
         doc.undo();
         assert!(doc.take_pending_edit().is_none());
+    }
+
+    #[test]
+    fn box_stroke_leaves_plain_text_alone_and_undoes_in_one_step() {
+        let mut doc = Document::from_text("-ab");
+        doc.set_line_char_col(0, 1);
+        doc.insert_box_stroke(crate::BoxStroke::H);
+        assert_eq!(doc.to_string_doc(), "-─b");
+        assert_eq!(doc.cursor_line_char_col(), (0, 2));
+        doc.undo();
+        assert_eq!(doc.to_string_doc(), "-ab");
+    }
+
+    #[test]
+    fn box_stroke_welds_lines_without_dropping_their_arms() {
+        let mut doc = Document::from_text("─ │\n   \n");
+        doc.set_line_char_col(0, 1);
+        doc.insert_box_stroke(crate::BoxStroke::H);
+        // The vertical to the right turns into a tee; the horizontal stays.
+        assert_eq!(doc.to_string_doc(), "──┤\n   \n");
+        assert!(doc.to_string_doc().is_char_boundary(doc.cursor.byte));
+        assert_eq!(doc.cursor_line_char_col(), (0, 2));
     }
 }

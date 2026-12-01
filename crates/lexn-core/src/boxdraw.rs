@@ -35,9 +35,9 @@ impl BoxStroke {
 
     pub fn from_char(c: char) -> Option<Self> {
         Some(match c {
-            '─' | '-' => Self::H,
-            '│' | '|' => Self::V,
-            '┼' | '+' => Self::Cross,
+            '─' => Self::H,
+            '│' => Self::V,
+            '┼' => Self::Cross,
             '┴' => Self::TeeN,
             '┬' => Self::TeeS,
             '├' => Self::TeeE,
@@ -86,6 +86,24 @@ fn stroke_dirs(c: char) -> Option<(bool, bool, bool, bool)> {
         BoxStroke::CornerSW => (true, true, false, false),
         BoxStroke::CornerSE => (true, false, false, true),
     })
+}
+
+/// The glyph `current` should become so that it also meets the neighbors that
+/// point at it. Arms are only added; text is never turned into a line.
+pub(crate) fn weld(
+    current: char,
+    n: Option<char>,
+    e: Option<char>,
+    s: Option<char>,
+    w: Option<char>,
+) -> Option<char> {
+    let (cn, ce, cs, cw) = stroke_dirs(current)?;
+    Some(join(
+        cn || n.is_some_and(neighbor_connects_from_north),
+        ce || e.is_some_and(neighbor_connects_from_east),
+        cs || s.is_some_and(neighbor_connects_from_south),
+        cw || w.is_some_and(neighbor_connects_from_west),
+    ))
 }
 
 /// Does neighbor glyph connect toward us from that direction?

@@ -27,7 +27,7 @@ pub use paragraph::{
 };
 pub use pocket::Pocket;
 pub use selection::{BlockMode, Selection, SelectionKind};
-pub use table::{is_delimiter_row, table_lines};
+pub use table::{TableOp, TableOutcome, is_delimiter_row, table_lines};
 pub use text::{LexEncoding, find_ci, replace_ci, stable_hash};
 pub use undo::{EditOp, UndoStack};
 pub use width::{char_cells, col_at_cell, str_cells};

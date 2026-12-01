@@ -33,6 +33,21 @@ UI never branches on raw key codes for commands; it calls `keymap.resolve` → `
 
 Soft wrap never breaks a table row: Markdown pipe tables (in `.md` files) and rows drawn with box characters stay on one screen line and pan sideways together as the cursor moves. Markdown view (`Ctrl+K M`) and Quick Look draw Markdown tables as a grid fitted to the pane, wrapping long text inside its cell. Neither changes the file.
 
+## Editing Markdown tables
+
+In a `.md` file, with the cursor in a pipe table (outside code blocks):
+
+| Keys | Text menu | Does |
+|------|-----------|------|
+| Tab / Shift+Tab | — | Next / previous cell; past the last cell a row is added |
+| Ctrl+K Tab | Table: align | Pad the columns to equal width |
+| Ctrl+K ↓ | Table: insert row | New row below |
+| Ctrl+K → | Table: insert column | New column to the right |
+| Ctrl+K Backspace | Table: delete row | Remove the row (not the header) |
+| Ctrl+K Delete | Table: delete column | Remove the column |
+
+Every command realigns the table by screen width, keeps the `:--:` alignment marks, adds the delimiter row if it is missing, and is one undo step.
+
 ## Lotus menu
 
 F10 or Esc toggles the top Lotus menu. Arrows navigate; Enter activates; Esc/F10 closes.

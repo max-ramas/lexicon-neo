@@ -46,6 +46,13 @@ pub enum Action {
     ShiftBlockLeft,
     ShiftBlockRight,
     ToggleBoxDraw,
+    /// Previous cell of a Markdown table (Tab goes forward via [`Self::InsertTab`]).
+    TablePrevCell,
+    TableAlign,
+    TableInsertRow,
+    TableDeleteRow,
+    TableInsertColumn,
+    TableDeleteColumn,
     InsertBoxH,
     InsertBoxV,
     InsertChar(char),
@@ -155,6 +162,19 @@ impl Action {
                 | Self::InsertTab
                 | Self::Backspace
                 | Self::Delete
+        )
+    }
+
+    /// Commands that rewrite a Markdown table.
+    pub fn is_table_edit(&self) -> bool {
+        matches!(
+            self,
+            Self::TablePrevCell
+                | Self::TableAlign
+                | Self::TableInsertRow
+                | Self::TableDeleteRow
+                | Self::TableInsertColumn
+                | Self::TableDeleteColumn
         )
     }
 

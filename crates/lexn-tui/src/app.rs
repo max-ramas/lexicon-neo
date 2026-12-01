@@ -16,7 +16,7 @@ use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
-use lexn_core::{Document, Pocket, char_cells, col_at_cell};
+use lexn_core::{Document, Pocket, TableOp, TableOutcome, char_cells, col_at_cell};
 use lexn_highlight::{BuiltinTheme, Highlighter, StyleCell, TextEdit, Theme, create_highlighter};
 use lexn_i18n::{Catalog, Lang};
 use lexn_io::{self as lio};
@@ -837,7 +837,8 @@ impl App {
                             | Action::ShiftBlockRight
                             | Action::InsertBoxH
                             | Action::InsertBoxV
-                    );
+                    )
+                    || a.is_table_edit();
                 let format_edit = a.is_format_edit();
                 // Typing / pocket / undo leave rendered MD view → source.
                 // Format/markup keep the preview and refresh the rich cache below.
@@ -1896,6 +1897,11 @@ impl App {
             "menu.item.grep" => Action::ProjectGrep,
             "menu.item.wikilink" => Action::FollowWikilink,
             "menu.item.wiki_panel" => Action::ToggleWikiPanel,
+            "menu.item.table_align" => Action::TableAlign,
+            "menu.item.table_row" => Action::TableInsertRow,
+            "menu.item.table_col" => Action::TableInsertColumn,
+            "menu.item.table_row_del" => Action::TableDeleteRow,
+            "menu.item.table_col_del" => Action::TableDeleteColumn,
             "menu.item.block_mode" => Action::ToggleBlockMode,
             "menu.item.bold" => Action::MarkupBold,
             "menu.item.italic" => Action::MarkupItalic,
@@ -2109,8 +2115,23 @@ impl App {
             }
             Action::InsertTab => {
                 self.select_armed = false;
-                self.doc_mut().insert("    ");
+                // In a Markdown table Tab walks the cells.
+                let plain_caret =
+                    self.doc().extra_cursors.is_empty() && !self.markup_context().has_sel;
+                if !plain_caret
+                    || self.doc_mut().edit_table(TableOp::NextCell) == TableOutcome::NoTable
+                {
+                    self.doc_mut().insert("    ");
+                }
             }
+            Action::TablePrevCell => {
+                self.doc_mut().edit_table(TableOp::PrevCell);
+            }
+            Action::TableAlign => self.table_command(TableOp::Align),
+            Action::TableInsertRow => self.table_command(TableOp::InsertRow),
+            Action::TableDeleteRow => self.table_command(TableOp::DeleteRow),
+            Action::TableInsertColumn => self.table_command(TableOp::InsertColumn),
+            Action::TableDeleteColumn => self.table_command(TableOp::DeleteColumn),
             Action::Backspace => {
                 self.select_armed = false;
                 self.doc_mut().backspace();
@@ -2295,6 +2316,25 @@ impl App {
             | Action::MenuActivate => {}
         }
         LoopControl::Continue
+    }
+
+    /// A table command from a key or the menu: say why nothing happened.
+    fn table_command(&mut self, op: TableOp) {
+        self.menu.close();
+        self.select_armed = false;
+        // From the menu the Markdown view may still be on: show what changed.
+        if self.md_render_view {
+            self.md_render_view = false;
+            self.md_rich_cache.clear();
+            self.doc_mut().view_md_render = false;
+        }
+        let message = match self.doc_mut().edit_table(op) {
+            TableOutcome::Done => "",
+            TableOutcome::NoTable => self.catalog.t("status.no_table"),
+            TableOutcome::Refused => self.catalog.t("status.table_keep"),
+        };
+        self.status_message = message.into();
+        self.sync_highlighter();
     }
 
     fn follow_wikilink(&mut self) {

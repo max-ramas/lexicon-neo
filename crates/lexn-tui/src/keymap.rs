@@ -269,6 +269,9 @@ impl Keymap {
         );
         self.bind(KeyModifiers::NONE, KeyCode::Enter, Action::InsertNewline);
         self.bind(KeyModifiers::NONE, KeyCode::Tab, Action::InsertTab);
+        // Terminals report Shift+Tab as BackTab, with or without the Shift bit.
+        self.bind(KeyModifiers::SHIFT, KeyCode::BackTab, Action::TablePrevCell);
+        self.bind(KeyModifiers::NONE, KeyCode::BackTab, Action::TablePrevCell);
         self.bind(KeyModifiers::NONE, KeyCode::Backspace, Action::Backspace);
         self.bind(KeyModifiers::NONE, KeyCode::Delete, Action::Delete);
     }
@@ -344,6 +347,13 @@ impl Keymap {
 
     fn bind_ctrlk(&mut self) {
         self.ctrlk.push((KeyCode::Char('s'), Action::Save));
+        self.ctrlk.push((KeyCode::Tab, Action::TableAlign));
+        self.ctrlk.push((KeyCode::Down, Action::TableInsertRow));
+        self.ctrlk.push((KeyCode::Right, Action::TableInsertColumn));
+        self.ctrlk
+            .push((KeyCode::Backspace, Action::TableDeleteRow));
+        self.ctrlk
+            .push((KeyCode::Delete, Action::TableDeleteColumn));
         self.ctrlk.push((KeyCode::Char('q'), Action::Quit));
         self.ctrlk.push((KeyCode::Char('g'), Action::ToggleGutter));
         self.ctrlk.push((KeyCode::Char('t'), Action::PickTheme));

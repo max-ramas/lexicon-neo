@@ -24,7 +24,7 @@ fn texts(app: &App) -> Vec<String> {
 }
 
 fn three() -> Vec<Document> {
-    ["a", "b", "c"].map(Document::from_text).to_vec()
+    Vec::from(["a", "b", "c"].map(Document::from_text))
 }
 
 #[test]

@@ -77,6 +77,7 @@ PY
 if [[ "${2:-}" == "--check-update" ]]; then
   run sh -c '! command -v curl'
   run ./lexnm --check-update | tee "$WORK/update.log"
-  grep -E 'lexnm [0-9.]+ (is up to date|is available)' "$WORK/update.log"
+  # The last form: the product has no published release yet.
+  grep -E 'lexnm [0-9.]+ (is up to date|is available)|has no release for linux/' "$WORK/update.log"
 fi
 rm -rf "$WORK"

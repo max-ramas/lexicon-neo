@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Writes and signs release.json for the RMS update center from built archives.
 #   scripts/update-center-manifest.sh <version> <artifacts-dir> <out-dir> <rms-release-binary> <key-file> [notes.md]
+# Two products, one manifest each: release.json (lexn) and release.lexnm.json (lexnm).
 # Every artifact is required: an installed copy must find its platform in the signed manifest.
 set -euo pipefail
 VERSION="${1:?version}"
@@ -44,3 +45,19 @@ notes=()
 if [[ -n "$NOTES" ]]; then notes=(--notes-file "$NOTES"); fi
 "$TOOL" manifest --product lexn --version "$VERSION" --channel stable \
   --key "$KEY" "${notes[@]}" "${args[@]}" --out "$OUT"
+
+# lexnm: rms-release always writes release.json, so build it aside and rename.
+mini=()
+for pair in amd64:x86_64-unknown-linux-musl arm64:aarch64-unknown-linux-musl; do
+  name="lexnm_${VERSION}_${pair#*:}.tar.gz"
+  f="$(find "$ART" -name "$name" -type f | head -n1)"
+  [[ -n "$f" ]] || { echo "missing artifact: $name" >&2; exit 1; }
+  cp "$f" "$OUT/"
+  mini+=(--artifact "linux/${pair%%:*}/tar.gz=$OUT/$name")
+done
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+"$TOOL" manifest --product lexnm --version "$VERSION" --channel stable \
+  --key "$KEY" "${notes[@]}" "${mini[@]}" --out "$TMP"
+cp "$TMP/release.json" "$OUT/release.lexnm.json"
+cp "$TMP/release.json.minisig" "$OUT/release.lexnm.json.minisig"

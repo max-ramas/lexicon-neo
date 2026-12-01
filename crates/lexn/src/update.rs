@@ -19,8 +19,8 @@ use serde::Deserialize;
 mod transport;
 
 const BASE_URL: &str = "https://update.rms-ds.com";
-const PRODUCT: &str = "lexn";
-const BIN: &str = env!("CARGO_BIN_NAME");
+/// Each binary is its own update-center product: `lexn` or `lexnm`.
+const PRODUCT: &str = env!("CARGO_BIN_NAME");
 const CHANNEL: &str = "stable";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const DISABLE_ENV: &str = "LEXN_NO_UPDATE_CHECK";
@@ -141,7 +141,7 @@ fn upgrade_hint(bin: &str, exe: &Path) -> &'static str {
 }
 
 fn get(url: &str) -> Result<(u16, Vec<u8>)> {
-    let (status, body) = transport::get(url, &format!("{BIN}/{CURRENT}"))
+    let (status, body) = transport::get(url, &format!("{PRODUCT}/{CURRENT}"))
         .with_context(|| format!("could not reach the update center ({BASE_URL})"))?;
     if body.len() as u64 > MAX_RESPONSE_BYTES {
         bail!("{url}: response is too large");
@@ -169,7 +169,7 @@ pub fn check() -> Result<String> {
         (200, body) => {
             serde_json::from_slice(&body).context("unexpected update center response")?
         }
-        (204, _) => return Ok(format!("{BIN} {CURRENT} is up to date.")),
+        (204, _) => return Ok(format!("{PRODUCT} {CURRENT} is up to date.")),
         (404, _) => {
             return Ok(format!(
                 "The update center has no release for {platform}/{arch} yet (running {CURRENT})."
@@ -178,7 +178,7 @@ pub fn check() -> Result<String> {
         (status, _) => bail!("update center answered HTTP {status}"),
     };
     if !is_newer(&latest.version, CURRENT) {
-        return Ok(format!("{BIN} {CURRENT} is up to date."));
+        return Ok(format!("{PRODUCT} {CURRENT} is up to date."));
     }
     if !latest
         .release_url
@@ -196,10 +196,10 @@ pub fn check() -> Result<String> {
         (platform, arch),
     )?;
     let hint = std::env::current_exe()
-        .map(|exe| upgrade_hint(BIN, &std::fs::canonicalize(&exe).unwrap_or(exe)))
+        .map(|exe| upgrade_hint(PRODUCT, &std::fs::canonicalize(&exe).unwrap_or(exe)))
         .unwrap_or("download the newer build from the release page");
     Ok(format!(
-        "{BIN} {new} is available (running {CURRENT}).\n\
+        "{PRODUCT} {new} is available (running {CURRENT}).\n\
          Upgrade: {hint}\n\
          Release notes: https://github.com/max-ramas/lexicon-neo/releases/tag/v{new}",
         new = latest.version
@@ -230,26 +230,29 @@ mod tests {
 
     #[test]
     fn accepts_a_matching_signed_manifest() {
-        let bytes = manifest("lexn", "9.0.0");
+        let bytes = manifest(PRODUCT, "9.0.0");
         let (key, signature) = sign(&bytes);
         verify_manifest(&bytes, &signature, &[&key], "9.0.0", HOST).unwrap();
     }
 
     #[test]
     fn rejects_tampering_and_foreign_keys() {
-        let bytes = manifest("lexn", "9.0.0");
+        let bytes = manifest(PRODUCT, "9.0.0");
         let (key, signature) = sign(&bytes);
-        let tampered = manifest("lexn", "9.0.1");
+        let tampered = manifest(PRODUCT, "9.0.1");
         assert!(verify_manifest(&tampered, &signature, &[&key], "9.0.1", HOST).is_err());
         assert!(verify_manifest(&bytes, &signature, TRUSTED_KEYS, "9.0.0", HOST).is_err());
     }
 
     #[test]
     fn rejects_signed_but_unrelated_releases() {
+        let sibling = if PRODUCT == "lexn" { "lexnm" } else { "lexn" };
         for (product, version, host) in [
             ("rms-memory-mcp", "9.0.0", HOST),
-            ("lexn", "8.0.0", HOST),
-            ("lexn", "9.0.0", ("darwin", "arm64")),
+            // The sibling build is another product.
+            (sibling, "9.0.0", HOST),
+            (PRODUCT, "8.0.0", HOST),
+            (PRODUCT, "9.0.0", ("darwin", "arm64")),
         ] {
             let bytes = manifest(product, version);
             let (key, signature) = sign(&bytes);

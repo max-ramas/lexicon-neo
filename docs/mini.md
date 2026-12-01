@@ -15,7 +15,8 @@ Everything else is the same code: editor, file manager, menus, git gutter, diff,
 wiki, Markdown preview, `.lex` code pages, macros, hex view, sessions, crash
 recovery. Both binaries use `~/.config/lexn/`.
 
-The update check trusts the same thing in both: the release manifest must carry a
+`lexnm` is its own product on the update center, with its own signed manifest
+(`release.lexnm.json`). The update check trusts the same thing in both: the release manifest must carry a
 minisign signature from a key compiled into the binary. In `lexnm` the transport
 (including TLS certificate checking) is whatever the system tool provides.
 

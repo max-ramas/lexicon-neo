@@ -49,17 +49,18 @@ jobs:
       - run: cargo test --workspace --locked --no-default-features --features lexicon-neo/mini
       - run: scripts/build-mini.sh 0.0.0-ci ${{ matrix.target }} dist
       - run: scripts/test-mini-alpine.sh dist/lexnm_0.0.0-ci_${{ matrix.target }}.tar.gz --check-update
-      # An older version number makes the real signed release "newer": the whole
-      # trust chain (wget in Alpine, minisign) runs against the published manifest.
+      # lexn built the mini way, with an older version number, sees the real signed
+      # release as "newer": the whole trust chain (wget in Alpine, minisign) runs
+      # against a published manifest.
       - name: Verify a signed release through wget
         run: |
           set -euo pipefail
           sed -i '0,/^version = ".*"/s//version = "0.1.0"/' Cargo.toml
           cargo build -p lexicon-neo --target ${{ matrix.target }} --profile mini \
-            --no-default-features --features mini --bin lexnm
-          docker run --rm -v "$PWD/target/${{ matrix.target }}/mini:/b:ro" alpine:3.22 /b/lexnm --check-update \
+            --no-default-features --features mini --bin lexn
+          docker run --rm -v "$PWD/target/${{ matrix.target }}/mini:/b:ro" alpine:3.22 /b/lexn --check-update \
             | tee update.log
-          grep -E '^lexnm [0-9.]+ is available \(running 0\.1\.0\)' update.log
+          grep -E '^lexn [0-9.]+ is available \(running 0\.1\.0\)' update.log
 
   audit:
     runs-on: ubuntu-latest

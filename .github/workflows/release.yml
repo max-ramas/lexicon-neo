@@ -488,9 +488,11 @@ jobs:
           if ! grep -qF "$(tail -n1 scripts/release-ci.pub)" crates/lexn/src/update.rs; then
             echo "::error::the key from scripts/release-ci.pub is not in TRUSTED_KEYS (crates/lexn/src/update.rs)"; exit 1
           fi
-          "$RUNNER_TEMP/rms-release" verify --manifest uc-out/release.json \
-            --pubkey scripts/release-ci.pub --check-artifacts --base-dir uc-out
-          cp uc-out/release.json uc-out/release.json.minisig artifacts/
+          for manifest in release.json release.lexnm.json; do
+            "$RUNNER_TEMP/rms-release" verify --manifest "uc-out/$manifest" \
+              --pubkey scripts/release-ci.pub --check-artifacts --base-dir uc-out
+            cp "uc-out/$manifest" "uc-out/$manifest.minisig" artifacts/
+          done
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2

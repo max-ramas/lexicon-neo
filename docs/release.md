@@ -35,10 +35,11 @@ Tag `v*` → `.github/workflows/release.yml`:
 | `lexn_<ver>-1_amd64.deb` / `lexn_<ver>-1.x86_64.rpm` | Linux x86_64 packages |
 | `lexn_<ver>_aarch64-unknown-linux-gnu.tar.gz` | Linux aarch64 portable |
 | `lexn_<ver>-1_arm64.deb` / `lexn_<ver>-1.aarch64.rpm` | Linux aarch64 packages |
-| `lexnm_<ver>_x86_64-unknown-linux-musl.tar.gz` / `…aarch64-unknown-linux-musl.tar.gz` | `lexnm`, static build for Alpine / Docker (GitHub Release only) |
+| `lexnm_<ver>_x86_64-unknown-linux-musl.tar.gz` / `…aarch64-unknown-linux-musl.tar.gz` | `lexnm`, static build for Alpine / Docker (update-center product `lexnm`) |
 | `lexn_<ver>_aarch64-apple-darwin.tar.gz` / `.pkg` | macOS Apple Silicon |
 | `lexn_<ver>_x86_64-pc-windows-msvc.zip` / `.msi` | Windows x64 |
 | `release.json` + `.minisig` | RMS update center (product `lexn`) |
+| `release.lexnm.json` + `.minisig` | RMS update center (product `lexnm`) |
 
 Same shape as Memory: portable archives **plus** native installers (`.deb`/`.rpm`/`.pkg`/`.msi`). The macOS binary and `.pkg` are signed and notarized; the workflow fails when the Apple secrets are missing.
 

@@ -11,6 +11,9 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-encoding_rs = "0.8"
 lexn-core = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+# Reference tables for tests/codepage.rs.
+encoding_rs = "0.8"

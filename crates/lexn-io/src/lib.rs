@@ -1,6 +1,7 @@
 //! File codecs: UTF-8 and legacy Lexicon `.lex`.
 
 mod atomic;
+mod codepage;
 mod lex;
 mod md;
 

@@ -30,6 +30,8 @@ tree-sitter = [
     "dep:tree-sitter-swift",
 ]
 syntect = ["dep:syntect"]
+# Hand-written scanner for small builds; tree-sitter wins when both are on.
+lite = []
 full = ["tree-sitter", "syntect"]
 
 [dependencies]

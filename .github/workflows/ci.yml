@@ -27,6 +27,41 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  # lexnm, the small static build (docs/mini.md): both profiles must stay green.
+  mini:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: clippy
+          targets: ${{ matrix.target }}
+      - run: cargo clippy --workspace --all-targets --locked --no-default-features --features lexicon-neo/mini -- -D warnings
+      - run: cargo test --workspace --locked --no-default-features --features lexicon-neo/mini
+      - run: scripts/build-mini.sh 0.0.0-ci ${{ matrix.target }} dist
+      - run: scripts/test-mini-alpine.sh dist/lexnm_0.0.0-ci_${{ matrix.target }}.tar.gz --check-update
+      # lexn built the mini way, with an older version number, sees the real signed
+      # release as "newer": the whole trust chain (wget in Alpine, minisign) runs
+      # against a published manifest.
+      - name: Verify a signed release through wget
+        run: |
+          set -euo pipefail
+          sed -i '0,/^version = ".*"/s//version = "0.1.0"/' Cargo.toml
+          cargo build -p lexicon-neo --target ${{ matrix.target }} --profile mini \
+            --no-default-features --features mini --bin lexn
+          docker run --rm -v "$PWD/target/${{ matrix.target }}/mini:/b:ro" alpine:3.22 /b/lexn --check-update \
+            | tee update.log
+          grep -E '^lexn [0-9.]+ is available \(running 0\.1\.0\)' update.log
+
   audit:
     runs-on: ubuntu-latest
     steps:

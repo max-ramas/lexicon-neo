@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- `lexnm` (Lexicon Neo Mini): a small static musl build for Alpine and Docker with a built-in lightweight highlighter; `--check-update` there uses the system `curl` or `wget` ([docs/mini.md](docs/mini.md))
+
 ## [0.2.0] — 2026-11-30
 
 ### Added

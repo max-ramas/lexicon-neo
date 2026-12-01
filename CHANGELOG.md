@@ -8,6 +8,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Fixed
+- Box drawing (`Ctrl+K O`): plain `-`, `|`, `+` next to a stroke are no longer rewritten, the cursor stays on a character boundary, welded lines keep their arms, and one stroke is one undo step
 - Tables: soft wrap no longer breaks table rows (they pan sideways instead); Markdown view and Quick Look draw them as an aligned grid
 - Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
 

@@ -35,3 +35,6 @@ pub use config::{KeymapProfile, UserConfig};
 pub use gutter::{GutterState, gutter_width};
 pub use keymap::{Keymap, ModifierLayer};
 pub use paint::theme_style;
+
+#[cfg(test)]
+mod repro_tests;

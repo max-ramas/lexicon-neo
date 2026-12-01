@@ -7,16 +7,18 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
-### Fixed
-- Box drawing (`Ctrl+K O`): plain `-`, `|`, `+` next to a stroke are no longer rewritten, the cursor stays on a character boundary, welded lines keep their arms, and one stroke is one undo step
-- Tables: soft wrap no longer breaks table rows (they pan sideways instead); Markdown view and Quick Look draw them as an aligned grid
-- Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
+## [0.4.0] — 2026-12-01
 
 ### Added
 - Symbol and emoji picker (`Ctrl+K ;` or the Text menu): search by short names such as `:check` or `:rocket` and insert at the cursor
 - Box drawing with arrows: `Alt+arrows` single and `Alt+Shift+arrows` double lines with automatic corners and junctions, a pen / eraser on `Tab`, and a Block menu item
 - Markdown table editing: `Tab` / `Shift+Tab` between cells, alignment by screen width, insert and delete rows and columns (`Ctrl+K` then `Tab`, `↓`, `→`, `Backspace` or `Delete`; also in the Text menu)
 - Close the active document: `Ctrl+W`, File / Window menu, or `[×]` in the menu bar; unsaved changes are asked about, and the next open document is shown
+
+### Fixed
+- Box drawing (`Ctrl+K O`): plain `-`, `|`, `+` next to a stroke are no longer rewritten, the cursor stays on a character boundary, welded lines keep their arms, and one stroke is one undo step
+- Tables: soft wrap no longer breaks table rows (they pan sideways instead); Markdown view and Quick Look draw them as an aligned grid
+- Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
 
 ## [0.3.0] — 2026-12-01
 
@@ -106,7 +108,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### License
 - AGPL-3.0-only
 
-[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.2.0
 [0.1.1]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.1

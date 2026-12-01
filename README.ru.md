@@ -150,7 +150,7 @@ lexn --version
 
 **Alpine / Docker:** `lexnm` — тот же редактор маленьким статическим musl-бинарником, см. [docs/mini.md](docs/mini.md).
 
-Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс `release.json` при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
+Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс манифесты релиза `lexn` и `lexnm` для update center при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
 
 ### Обновление, откат и подписи
 

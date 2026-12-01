@@ -15,7 +15,7 @@ Character and architecture are solid; reliability work is catching up (atomic sa
 - [x] AGPL-3.0-only `LICENSE` + Cargo metadata
 - [x] README (EN) + README.ru.md + keymap + changelog
 - [x] Release CI: multi-arch binaries → GitHub Releases
-- [x] Update-center `release.json` (when signing secrets present)
+- [x] Update-center release manifests (when signing secrets present)
 - [x] crates.io publish + Homebrew tap dispatch
 
 ### Gaps / known limits
@@ -38,7 +38,7 @@ Tag `v*` → `.github/workflows/release.yml`:
 | `lexnm_<ver>_x86_64-unknown-linux-musl.tar.gz` / `…aarch64-unknown-linux-musl.tar.gz` | `lexnm`, static build for Alpine / Docker (update-center product `lexnm`) |
 | `lexn_<ver>_aarch64-apple-darwin.tar.gz` / `.pkg` | macOS Apple Silicon |
 | `lexn_<ver>_x86_64-pc-windows-msvc.zip` / `.msi` | Windows x64 |
-| `release.json` + `.minisig` | RMS update center (product `lexn`) |
+| `release.lexn.json` + `.minisig` | RMS update center (product `lexn`) |
 | `release.lexnm.json` + `.minisig` | RMS update center (product `lexnm`) |
 
 Same shape as Memory: portable archives **plus** native installers (`.deb`/`.rpm`/`.pkg`/`.msi`). The macOS binary and `.pkg` are signed and notarized; the workflow fails when the Apple secrets are missing.

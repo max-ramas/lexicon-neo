@@ -445,9 +445,9 @@ jobs:
           PLATFORMS: ${{ inputs.platforms || 'all' }}
         run: |
           if [[ "$PLATFORMS" != "all" ]]; then
-            echo "::warning::partial build (${PLATFORMS}): release.json is NOT published, it must list every platform"
+            echo "::warning::partial build (${PLATFORMS}): release manifests are NOT published, they must list every platform"
           elif [[ -n "$RELEASE_KEY" ]]; then echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::RELEASE_SIGNING_KEY is not set: release.json for the update center is NOT published"; fi
+          else echo "::warning::RELEASE_SIGNING_KEY is not set: release manifests for the update center are NOT published"; fi
 
       - name: Get the release tool (rms-release)
         if: steps.uc.outputs.enabled == 'true'
@@ -468,7 +468,7 @@ jobs:
         working-directory: tools/update-center
         run: go build -o "$RUNNER_TEMP/rms-release" ./cmd/rms-release
 
-      - name: Write and sign release.json
+      - name: Write and sign the release manifests
         if: steps.uc.outputs.enabled == 'true'
         env:
           RELEASE_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
@@ -488,7 +488,7 @@ jobs:
           if ! grep -qF "$(tail -n1 scripts/release-ci.pub)" crates/lexn/src/update.rs; then
             echo "::error::the key from scripts/release-ci.pub is not in TRUSTED_KEYS (crates/lexn/src/update.rs)"; exit 1
           fi
-          for manifest in release.json release.lexnm.json; do
+          for manifest in release.lexn.json release.lexnm.json; do
             "$RUNNER_TEMP/rms-release" verify --manifest "uc-out/$manifest" \
               --pubkey scripts/release-ci.pub --check-artifacts --base-dir uc-out
             cp "uc-out/$manifest" "uc-out/$manifest.minisig" artifacts/

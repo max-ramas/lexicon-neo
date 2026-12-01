@@ -62,6 +62,10 @@ pub enum Action {
     InsertBoxH,
     InsertBoxV,
     InsertChar(char),
+    /// Insert a string at the cursor (symbol picker).
+    InsertText(String),
+    /// Open the symbol and emoji picker.
+    PickSymbol,
     InsertNewline,
     InsertTab,
     Backspace,
@@ -164,6 +168,7 @@ impl Action {
         matches!(
             self,
             Self::InsertChar(_)
+                | Self::InsertText(_)
                 | Self::InsertNewline
                 | Self::InsertTab
                 | Self::Backspace

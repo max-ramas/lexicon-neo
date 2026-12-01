@@ -363,6 +363,9 @@ impl Keymap {
     fn bind_ctrlk(&mut self) {
         self.ctrlk.push((KeyCode::Char('s'), Action::Save));
         self.ctrlk.push((KeyCode::Tab, Action::TableAlign));
+        // `;` and `:` are the same key; either works.
+        self.ctrlk.push((KeyCode::Char(';'), Action::PickSymbol));
+        self.ctrlk.push((KeyCode::Char(':'), Action::PickSymbol));
         self.ctrlk.push((KeyCode::Down, Action::TableInsertRow));
         self.ctrlk.push((KeyCode::Right, Action::TableInsertColumn));
         self.ctrlk

@@ -54,6 +54,7 @@ use crate::menu::{
 use crate::recovery::Recovery;
 use crate::session::Session;
 use crate::soft_wrap::{build_visual_rows, line_display, visual_row_index};
+use crate::symbols::{SymbolPicker, SymbolView};
 use crate::widgets::{EditorView, FKeyBar, StatusBar};
 use crate::wiki_panel::{WikiPanel, WikiPanelView};
 
@@ -96,6 +97,7 @@ pub struct App {
     pub dialog: Dialog,
     pub grep: GrepOverlay,
     pub wiki: WikiPanel,
+    symbols: SymbolPicker,
     /// After Save-as from quit-confirm, exit if save succeeded.
     pub quit_after_save: bool,
     /// Close the active document once the save in progress has written it.
@@ -187,6 +189,7 @@ impl App {
             dialog: Dialog::default(),
             grep: GrepOverlay::default(),
             wiki: WikiPanel::default(),
+            symbols: SymbolPicker::default(),
             quit_after_save: false,
             close_after_save: false,
             hint_layer: ModifierLayer::None,
@@ -317,6 +320,7 @@ impl App {
         self.grep.close();
         self.diff.close();
         self.menu.close();
+        self.symbols.close();
         if self.explorer.open {
             self.explorer.close();
         }
@@ -793,6 +797,9 @@ impl App {
         if self.dialog.open {
             return self.handle_dialog_key(key);
         }
+        if self.symbols.open {
+            return self.handle_symbol_key(key);
+        }
         if self.wiki.open {
             return self.handle_wiki_key(key);
         }
@@ -825,48 +832,80 @@ impl App {
         }
 
         match action.map(|a| self.box_pen_action(a)) {
-            Some(a) => {
-                let drawing = matches!(a, Action::DrawBox(..) | Action::EraseBox(_))
-                    && self.doc().box_draw_mode;
-                let structural = a.is_editing()
-                    || matches!(
-                        a,
-                        Action::Undo
-                            | Action::Redo
-                            | Action::PocketCut
-                            | Action::PocketPaste
-                            | Action::PocketPasteLinear
-                            | Action::PocketPasteRect
-                            | Action::ShiftBlockLeft
-                            | Action::ShiftBlockRight
-                            | Action::InsertBoxH
-                            | Action::InsertBoxV
-                    )
-                    || a.is_table_edit()
-                    || drawing;
-                let format_edit = a.is_format_edit();
-                // Typing / pocket / undo leave rendered MD view → source.
-                // Format/markup keep the preview and refresh the rich cache below.
-                if self.md_render_view && structural {
-                    self.md_render_view = false;
-                    self.md_rich_cache.clear();
-                    self.doc_mut().view_md_render = false;
-                }
-                // Closing asks questions, so it is not something to replay.
-                if self.macros.recording && a != Action::CloseDocument {
-                    self.macros.push(&a);
-                }
-                let ctrl = self.dispatch(a);
-                if structural || format_edit {
-                    self.sync_highlighter();
-                }
-                if self.md_render_view {
-                    self.refresh_md_rich_cache();
-                }
-                ctrl
-            }
+            Some(a) => self.run_editor_action(a),
             None => LoopControl::Continue,
         }
+    }
+
+    /// Run an action on the buffer: view switching, macros, highlighting.
+    fn run_editor_action(&mut self, a: Action) -> LoopControl {
+        let drawing =
+            matches!(a, Action::DrawBox(..) | Action::EraseBox(_)) && self.doc().box_draw_mode;
+        let structural = a.is_editing()
+            || matches!(
+                a,
+                Action::Undo
+                    | Action::Redo
+                    | Action::PocketCut
+                    | Action::PocketPaste
+                    | Action::PocketPasteLinear
+                    | Action::PocketPasteRect
+                    | Action::ShiftBlockLeft
+                    | Action::ShiftBlockRight
+                    | Action::InsertBoxH
+                    | Action::InsertBoxV
+            )
+            || a.is_table_edit()
+            || drawing;
+        let format_edit = a.is_format_edit();
+        // Typing / pocket / undo leave rendered MD view → source.
+        // Format/markup keep the preview and refresh the rich cache below.
+        if self.md_render_view && structural {
+            self.md_render_view = false;
+            self.md_rich_cache.clear();
+            self.doc_mut().view_md_render = false;
+        }
+        // Closing asks questions, so it is not something to replay.
+        if self.macros.recording && a != Action::CloseDocument {
+            self.macros.push(&a);
+        }
+        let ctrl = self.dispatch(a);
+        if structural || format_edit {
+            self.sync_highlighter();
+        }
+        if self.md_render_view {
+            self.refresh_md_rich_cache();
+        }
+        ctrl
+    }
+
+    fn handle_symbol_key(&mut self, key: KeyEvent) -> LoopControl {
+        match key.code {
+            KeyCode::Esc => self.symbols.close(),
+            KeyCode::Up => self.symbols.move_by(-1),
+            KeyCode::Down => self.symbols.move_by(1),
+            KeyCode::PageUp => self.symbols.move_by(-10),
+            KeyCode::PageDown => self.symbols.move_by(10),
+            KeyCode::Enter => return self.insert_symbol(),
+            KeyCode::Backspace => self.symbols.erase(),
+            KeyCode::Char(c)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
+                self.symbols.type_char(c);
+            }
+            _ => {}
+        }
+        LoopControl::Continue
+    }
+
+    fn insert_symbol(&mut self) -> LoopControl {
+        let Some(symbol) = self.symbols.selected() else {
+            return LoopControl::Continue;
+        };
+        self.symbols.close();
+        self.run_editor_action(Action::InsertText(symbol.glyph.to_string()))
     }
 
     /// In box-drawing mode Tab picks the pen, and with the pen down the plain
@@ -1926,6 +1965,7 @@ impl App {
             "menu.item.goto" => Action::GotoLine,
             "menu.item.grep" => Action::ProjectGrep,
             "menu.item.wikilink" => Action::FollowWikilink,
+            "menu.item.symbols" => Action::PickSymbol,
             "menu.item.wiki_panel" => Action::ToggleWikiPanel,
             "menu.item.table_align" => Action::TableAlign,
             "menu.item.table_row" => Action::TableInsertRow,
@@ -2139,6 +2179,15 @@ impl App {
             }
             Action::InsertBoxV => {
                 self.doc_mut().insert_box_stroke(lexn_core::BoxStroke::V);
+            }
+            Action::InsertText(text) => {
+                self.select_armed = false;
+                self.doc_mut().insert(&text);
+            }
+            Action::PickSymbol => {
+                self.menu.close();
+                self.symbols.open();
+                self.status_message = self.catalog.t("symbols.title").into();
             }
             Action::InsertNewline => {
                 self.select_armed = false;
@@ -2662,6 +2711,10 @@ impl App {
     }
 
     fn mouse_scroll(&mut self, delta: isize) {
+        if self.symbols.open {
+            self.symbols.move_by(delta);
+            return;
+        }
         if self.help.open {
             self.help.scroll_by(delta);
             return;
@@ -2765,6 +2818,7 @@ impl App {
             if self.dialog.open {
                 self.cancel_dialog();
             }
+            self.symbols.close();
             let close =
                 close_button_range(&self.catalog, self.layout_menu.x, self.layout_menu.width);
             if close.is_some_and(|(x0, x1)| col >= x0 && col < x1) {
@@ -2816,6 +2870,16 @@ impl App {
             self.handle_dialog_click(col, row);
             return;
         }
+        if self.symbols.open {
+            // A click picks a row; outside the frame it closes the list.
+            if let Some(index) = self.symbols.item_at(self.layout_editor, col, row) {
+                self.symbols.cursor = index;
+                self.insert_symbol();
+            } else if !point_in_rect(col, row, SymbolPicker::rect(self.layout_editor)) {
+                self.symbols.close();
+            }
+            return;
+        }
         if self.wiki.open || self.grep.open || self.diff.open {
             return;
         }
@@ -2833,6 +2897,9 @@ impl App {
     }
 
     fn mouse_drag(&mut self, col: u16, row: u16) {
+        if self.symbols.open {
+            return;
+        }
         if self.dragging_split && self.explorer.open {
             let area = self.layout_editor;
             let width = area.width.max(1) as f32;
@@ -3110,6 +3177,15 @@ impl App {
         );
 
         frame.render_widget(
+            SymbolView {
+                picker: &self.symbols,
+                theme: &self.theme,
+                catalog: &self.catalog,
+            },
+            chunks[1],
+        );
+
+        frame.render_widget(
             HelpView {
                 help: &self.help,
                 theme: &self.theme,
@@ -3125,6 +3201,7 @@ impl App {
             || self.grep.open
             || self.wiki.open
             || self.diff.open
+            || self.symbols.open
             || self.md_render_view
             || self.hex_mode;
         if !modal {
@@ -3425,3 +3502,5 @@ mod quit_flow_tests {
 mod box_tests;
 #[cfg(test)]
 mod close_tests;
+#[cfg(test)]
+mod symbol_tests;

@@ -48,6 +48,8 @@ pub struct Document {
     pub view_scroll_y: usize,
     /// When true, arrow keys with Shift extend selection; drawing mode for box chars.
     pub box_draw_mode: bool,
+    /// What plain arrows do while box drawing.
+    pub box_pen: crate::BoxPen,
     /// Additional carets (primary is `cursor.byte`). Cleared on plain navigation.
     pub extra_cursors: Vec<usize>,
     /// Additional linear/rect selections (multi-select). Primary is `selection`.
@@ -82,6 +84,7 @@ impl Document {
             view_hex: false,
             view_scroll_y: 0,
             box_draw_mode: false,
+            box_pen: crate::BoxPen::default(),
             extra_cursors: Vec::new(),
             extra_selections: Vec::new(),
             pending_edit: None,
@@ -984,6 +987,112 @@ impl Document {
         self.clear_selection();
         self.pending_edit = None; // full highlighter resync
         self.set_line_char_col(line, col + 1);
+    }
+
+    /// Draw a line one cell towards `direction` and move there, joining the
+    /// lines it meets. One undo step; `false` past the top or left edge.
+    pub fn draw_box_line(&mut self, direction: crate::Direction, double: bool) -> bool {
+        let (line, col) = self.cursor_line_char_col();
+        let cell = self.cell_of(line, col);
+        let Some((next_line, next_cell)) = direction.step(line, cell) else {
+            return false;
+        };
+        let weight = if double { 2 } else { 1 };
+        let mut ops = Vec::new();
+        self.stroke_cell(line, cell, direction, weight, &mut ops);
+        let col = self.stroke_cell(next_line, next_cell, direction.opposite(), weight, &mut ops);
+        self.finish_drawing(ops, next_line, col);
+        true
+    }
+
+    /// Blank the cell under the cursor and move one cell towards `direction`.
+    pub fn erase_box_cell(&mut self, direction: crate::Direction) {
+        let (line, col) = self.cursor_line_char_col();
+        let cell = self.cell_of(line, col);
+        let mut ops = Vec::new();
+        let mut col = col;
+        if self.char_at_cell(line, cell).is_some() {
+            col = self.put_at_cell(line, cell, ' ', &mut ops);
+        }
+        let (line, col) = match direction.step(line, cell) {
+            Some((l, c)) if l < self.len_lines() => (l, crate::col_at_cell(self.line_chars(l), c)),
+            _ => (line, col),
+        };
+        self.finish_drawing(ops, line, col);
+    }
+
+    fn finish_drawing(&mut self, ops: Vec<EditOp>, line: usize, col: usize) {
+        self.undo.push_group(ops);
+        self.clear_extra_carets();
+        self.clear_selection();
+        self.pending_edit = None; // full highlighter resync
+        self.set_line_char_col(line, col);
+    }
+
+    fn line_chars(&self, line: usize) -> Vec<char> {
+        let (start, end) = self.line_byte_range(line).unwrap_or((0, 0));
+        self.text_slice_string(start, end)
+            .chars()
+            .take_while(|c| *c != '\n' && *c != '\r')
+            .collect()
+    }
+
+    /// Screen column of char `col`.
+    fn cell_of(&self, line: usize, col: usize) -> usize {
+        self.line_chars(line)
+            .into_iter()
+            .take(col)
+            .map(crate::char_cells)
+            .sum()
+    }
+
+    fn char_at_cell(&self, line: usize, cell: usize) -> Option<char> {
+        let chars = self.line_chars(line);
+        let col = crate::col_at_cell(chars.iter().copied(), cell);
+        chars.get(col).copied()
+    }
+
+    fn stroke_cell(
+        &mut self,
+        line: usize,
+        cell: usize,
+        direction: crate::Direction,
+        weight: u8,
+        ops: &mut Vec<EditOp>,
+    ) -> usize {
+        let linked = |d: crate::Direction| {
+            d.step(line, cell)
+                .and_then(|(l, c)| self.char_at_cell(l, c))
+                .and_then(crate::boxdraw::Cell::decode)
+                .is_some_and(|n| n.has_arm(d.opposite()))
+        };
+        let current = self.char_at_cell(line, cell);
+        let glyph = crate::boxdraw::Cell::stroke(current, direction, weight, linked);
+        self.put_at_cell(line, cell, glyph, ops)
+    }
+
+    /// Put a one-cell `ch` at a screen column, padding with blanks as needed.
+    /// Returns its char column.
+    fn put_at_cell(&mut self, line: usize, cell: usize, ch: char, ops: &mut Vec<EditOp>) -> usize {
+        while self.len_lines() <= line {
+            ops.push(self.insert_bytes_at(self.len_bytes(), "\n", false));
+        }
+        let chars = self.line_chars(line);
+        let col = crate::col_at_cell(chars.iter().copied(), cell);
+        let before: usize = chars.iter().take(col).map(|c| crate::char_cells(*c)).sum();
+        let lead = cell.saturating_sub(before);
+        let Some(byte) = self.byte_at_line_char(line, col) else {
+            return col;
+        };
+        let mut text = " ".repeat(lead);
+        text.push(ch);
+        if let Some(old) = chars.get(col) {
+            // Keep what follows in place when a wide char is split.
+            text.push_str(&" ".repeat(crate::char_cells(*old).saturating_sub(lead + 1)));
+            ops.extend(self.delete_range_ex(byte, byte + old.len_utf8(), false));
+        }
+        ops.push(self.insert_bytes_at(byte, &text, false));
+        col + lead
     }
 
     /// Chars to the north, east, south and west of a cell.

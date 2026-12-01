@@ -76,6 +76,7 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
         ],
         3 => &[
             "menu.item.block_mode",
+            "menu.item.box_draw",
             "menu.item.pocket",
             "menu.item.bold",
             "menu.item.italic",
@@ -137,6 +138,7 @@ pub struct MenuChecks {
     pub hex: bool,
     pub soft_wrap: bool,
     pub block_rect: bool,
+    pub box_draw: bool,
     pub macro_rec: bool,
 }
 
@@ -151,6 +153,7 @@ impl MenuChecks {
             "menu.item.hex" => Some(self.hex),
             "menu.item.soft_wrap" => Some(self.soft_wrap),
             "menu.item.block_mode" => Some(self.block_rect),
+            "menu.item.box_draw" => Some(self.box_draw),
             "menu.item.macro_rec" => Some(self.macro_rec),
             _ => None,
         }

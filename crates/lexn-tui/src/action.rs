@@ -53,6 +53,12 @@ pub enum Action {
     TableDeleteRow,
     TableInsertColumn,
     TableDeleteColumn,
+    /// Draw a line one cell that way (`true` = double); box-drawing mode.
+    DrawBox(lexn_core::Direction, bool),
+    /// Blank a cell and move; box-drawing mode with the eraser.
+    EraseBox(lexn_core::Direction),
+    /// Arrows move → draw single → draw double → erase.
+    CycleBoxPen,
     InsertBoxH,
     InsertBoxV,
     InsertChar(char),

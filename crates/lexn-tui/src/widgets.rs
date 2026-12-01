@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use lexn_core::{Document, char_cells, str_cells};
+use lexn_core::{BoxPen, Document, char_cells, str_cells};
 use lexn_highlight::{Highlighter, Theme, ThemeToken, token_at};
 use lexn_i18n::Catalog;
 use ratatui::buffer::Buffer;
@@ -347,7 +347,13 @@ impl Widget for StatusBar<'_> {
                 lexn_core::SelectionKind::Linear => "lin",
                 lexn_core::SelectionKind::Rect => "rect",
             };
-            let boxd = if self.doc.box_draw_mode { "box" } else { "—" };
+            let boxd = match (self.doc.box_draw_mode, self.doc.box_pen) {
+                (false, _) => "—",
+                (true, BoxPen::Up) => "box",
+                (true, BoxPen::Single) => "box ─",
+                (true, BoxPen::Double) => "box ═",
+                (true, BoxPen::Eraser) => "box ⌫",
+            };
             let wrap = if self.soft_wrap { "wrap" } else { "nowrap" };
             let view = if self.md_render {
                 format!("  │  {}", self.catalog.t("status.md_view"))

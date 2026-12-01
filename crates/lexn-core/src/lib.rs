@@ -15,7 +15,7 @@ mod wiki;
 
 pub use blocks::BlockFragment;
 pub use boxdraw::{
-    BoxStroke, join as box_join, join_from_neighbors, join_with_stroke,
+    BoxPen, BoxStroke, Direction, join as box_join, join_from_neighbors, join_with_stroke,
     neighbor_connects_from_east, neighbor_connects_from_north, neighbor_connects_from_south,
     neighbor_connects_from_west,
 };

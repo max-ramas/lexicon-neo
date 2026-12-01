@@ -58,6 +58,8 @@ pub const HELP_ROWS: &[(&str, &str)] = &[
     ("Ctrl+K I", "help.key.chmod_x"),
     ("Ctrl+K N", "help.key.encoding"),
     ("Ctrl+K O", "help.key.box_draw"),
+    ("Alt(+Shift)+arrows", "help.key.box_arrows"),
+    ("Tab (box mode)", "help.key.box_pen"),
     ("Ctrl+K U", "help.key.clear_carets"),
     ("Ctrl+K B", "help.key.block"),
     ("Ctrl+T", "help.key.theme"),

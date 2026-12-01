@@ -1,12 +1,17 @@
 //! Render Markdown to styled TUI lines for Quick Look (final look, not source).
 
-use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd};
+use lexn_core::{char_cells, str_cells};
+use pulldown_cmark::{Alignment, CowStr, Event, Options, Parser, Tag, TagEnd};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 
 use lexn_highlight::Theme;
 
 use crate::paint::{panel_base, panel_dir, panel_title};
+use crate::soft_wrap::wrap_end;
+
+/// Layout width when the pane width is not known.
+pub const DEFAULT_WIDTH: usize = 80;
 
 /// Semantic role for a preview span (mapped to theme colors at paint time).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +40,8 @@ pub struct RichSpan {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RichLine {
     pub spans: Vec<RichSpan>,
+    /// Part of a table already laid out to the pane width: never re-wrapped.
+    pub table: bool,
 }
 
 impl RichLine {
@@ -59,6 +66,11 @@ pub fn is_markdown_path(path: &std::path::Path) -> bool {
 
 /// Parse Markdown into rendered rich lines (markers stripped, hierarchy kept).
 pub fn render_markdown(src: &str, max_lines: usize) -> Vec<RichLine> {
+    render_markdown_at(src, max_lines, DEFAULT_WIDTH)
+}
+
+/// [`render_markdown`] with tables fitted into `width` screen cells.
+pub fn render_markdown_at(src: &str, max_lines: usize, width: usize) -> Vec<RichLine> {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_STRIKETHROUGH);
     opts.insert(Options::ENABLE_TASKLISTS);
@@ -67,7 +79,7 @@ pub fn render_markdown(src: &str, max_lines: usize) -> Vec<RichLine> {
     opts.insert(Options::ENABLE_WIKILINKS);
 
     let parser = Parser::new_ext(src, opts);
-    let mut b = Builder::new(max_lines);
+    let mut b = Builder::new(max_lines, width);
     for ev in parser {
         b.feed(ev);
         if b.lines.len() >= max_lines {
@@ -139,10 +151,19 @@ struct Builder {
     ordered_idx: Vec<u64>,
     max_lines: usize,
     skip_link_url: bool,
+    width: usize,
+    table: Option<TableCells>,
+}
+
+/// Cells of the table being read; the first row is the header.
+struct TableCells {
+    aligns: Vec<Alignment>,
+    rows: Vec<Vec<Vec<RichSpan>>>,
+    row: Vec<Vec<RichSpan>>,
 }
 
 impl Builder {
-    fn new(max_lines: usize) -> Self {
+    fn new(max_lines: usize, width: usize) -> Self {
         Self {
             lines: Vec::new(),
             current: Vec::new(),
@@ -151,6 +172,8 @@ impl Builder {
             ordered_idx: Vec::new(),
             max_lines,
             skip_link_url: false,
+            width,
+            table: None,
         }
     }
 
@@ -182,6 +205,7 @@ impl Builder {
         }
         let line = RichLine {
             spans: std::mem::take(&mut self.current),
+            table: false,
         };
         // Keep intentional blank lines between blocks.
         self.lines.push(line);
@@ -238,6 +262,8 @@ impl Builder {
                 let s = cow(t);
                 if !s.contains('<') {
                     self.push_text(&s);
+                } else if self.table.is_some() && s.to_ascii_lowercase().starts_with("<br") {
+                    self.push_text("\n");
                 }
             }
             Event::InlineMath(t) | Event::DisplayMath(t) => {
@@ -310,7 +336,17 @@ impl Builder {
                 self.roles.push(PreviewRole::Dim);
                 self.push_text("[img] ");
             }
-            Tag::Table(_) | Tag::TableHead | Tag::TableRow | Tag::TableCell => {}
+            Tag::Table(aligns) => {
+                self.ensure_blank_sep();
+                self.current.clear();
+                self.table = Some(TableCells {
+                    aligns,
+                    rows: Vec::new(),
+                    row: Vec::new(),
+                });
+            }
+            Tag::TableHead => self.roles.push(PreviewRole::Strong),
+            Tag::TableRow | Tag::TableCell => {}
             Tag::HtmlBlock => {}
             Tag::FootnoteDefinition(_) => {
                 self.roles.push(PreviewRole::Dim);
@@ -369,11 +405,28 @@ impl Builder {
                 self.roles.pop();
                 self.skip_link_url = false;
             }
-            TagEnd::Table | TagEnd::TableHead | TagEnd::TableRow => {
-                self.flush_line_if_needed();
-            }
             TagEnd::TableCell => {
-                self.push_text("  ");
+                let cell = std::mem::take(&mut self.current);
+                if let Some(t) = self.table.as_mut() {
+                    t.row.push(cell);
+                }
+            }
+            TagEnd::TableHead | TagEnd::TableRow => {
+                if tag == TagEnd::TableHead {
+                    self.roles.pop();
+                }
+                if let Some(t) = self.table.as_mut() {
+                    let row = std::mem::take(&mut t.row);
+                    t.rows.push(row);
+                }
+            }
+            TagEnd::Table => {
+                if let Some(t) = self.table.take() {
+                    let room = self.max_lines.saturating_sub(self.lines.len());
+                    let grid = layout_table(&t.rows, &t.aligns, self.width);
+                    self.lines.extend(grid.into_iter().take(room));
+                    self.ensure_blank_sep();
+                }
             }
             TagEnd::HtmlBlock | TagEnd::FootnoteDefinition | TagEnd::MetadataBlock(_) => {
                 self.roles.pop();
@@ -417,6 +470,146 @@ impl Builder {
             self.flush_line();
         }
     }
+}
+
+/// Narrowest a column is squeezed to when the table does not fit.
+const MIN_COLUMN: usize = 3;
+
+/// Column widths that fit `room` cells: the widest columns give way first.
+fn fit_columns(natural: &[usize], room: usize) -> Vec<usize> {
+    let capped = |cap: usize| natural.iter().map(|n| (*n).min(cap)).collect::<Vec<_>>();
+    if natural.iter().sum::<usize>() <= room {
+        return natural.to_vec();
+    }
+    let mut cap = natural.iter().copied().max().unwrap_or(0).min(room);
+    while cap > MIN_COLUMN && capped(cap).iter().sum::<usize>() > room {
+        cap -= 1;
+    }
+    let mut widths = capped(cap.max(MIN_COLUMN));
+    let mut spare = room.saturating_sub(widths.iter().sum());
+    for (w, n) in widths.iter_mut().zip(natural) {
+        if spare > 0 && *w < *n {
+            *w += 1;
+            spare -= 1;
+        }
+    }
+    widths
+}
+
+/// Word-wrap one cell into lines of at most `width` cells, keeping span roles.
+fn wrap_cell(cell: &[RichSpan], width: usize) -> Vec<Vec<RichSpan>> {
+    let styled: Vec<(char, PreviewRole)> = cell
+        .iter()
+        .flat_map(|s| s.text.chars().map(|c| (c, s.role)))
+        .collect();
+    let mut out = Vec::new();
+    for part in styled.split(|(c, _)| *c == '\n') {
+        let chars: Vec<char> = part.iter().map(|(c, _)| *c).collect();
+        let mut start = 0;
+        loop {
+            let end = wrap_end(&chars, start, width);
+            let mut stop = end;
+            while stop > start && chars[stop - 1].is_whitespace() {
+                stop -= 1;
+            }
+            let mut line: Vec<RichSpan> = Vec::new();
+            for &(c, role) in &part[start..stop] {
+                match line.last_mut() {
+                    Some(last) if last.role == role => last.text.push(c),
+                    _ => line.push(RichSpan {
+                        text: c.to_string(),
+                        role,
+                    }),
+                }
+            }
+            out.push(line);
+            start = end;
+            if start >= chars.len() {
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Draw a table as a box-drawing grid that fits `width` cells.
+fn layout_table(rows: &[Vec<Vec<RichSpan>>], aligns: &[Alignment], width: usize) -> Vec<RichLine> {
+    let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+    if columns == 0 {
+        return Vec::new();
+    }
+    let natural: Vec<usize> = (0..columns)
+        .map(|c| {
+            rows.iter()
+                .filter_map(|row| row.get(c))
+                .flat_map(|cell| {
+                    let text: String = cell.iter().map(|s| s.text.as_str()).collect();
+                    text.split('\n').map(str_cells).collect::<Vec<_>>()
+                })
+                .max()
+                .unwrap_or(0)
+                .max(1)
+        })
+        .collect();
+    // Each column costs "│ " and " " around it, plus the closing border.
+    let widths = fit_columns(&natural, width.saturating_sub(columns * 3 + 1));
+    let wrapped: Vec<Vec<Vec<Vec<RichSpan>>>> = rows
+        .iter()
+        .map(|row| {
+            (0..columns)
+                .map(|c| wrap_cell(row.get(c).map_or(&[][..], Vec::as_slice), widths[c]))
+                .collect()
+        })
+        .collect();
+
+    let span = |text: String, role| RichSpan { text, role };
+    let rule = |left: &str, mid: &str, right: &str| {
+        let bars: Vec<String> = widths.iter().map(|w| "─".repeat(w + 2)).collect();
+        RichLine {
+            spans: vec![span(
+                format!("{left}{}{right}", bars.join(mid)),
+                PreviewRole::Rule,
+            )],
+            table: true,
+        }
+    };
+    // Rows are separated only when some of them take several lines.
+    let tall = wrapped
+        .iter()
+        .skip(1)
+        .any(|row| row.iter().any(|cell| cell.len() > 1));
+
+    let mut out = vec![rule("┌", "┬", "┐")];
+    for (r, row) in wrapped.iter().enumerate() {
+        if r == 1 || (r > 1 && tall) {
+            out.push(rule("├", "┼", "┤"));
+        }
+        let height = row.iter().map(Vec::len).max().unwrap_or(1);
+        for i in 0..height {
+            let mut spans = vec![span("│".into(), PreviewRole::Rule)];
+            for (c, cell) in row.iter().enumerate() {
+                let content = cell.get(i).cloned().unwrap_or_default();
+                let used: usize = content
+                    .iter()
+                    .flat_map(|s| s.text.chars())
+                    .map(char_cells)
+                    .sum();
+                let pad = widths[c].saturating_sub(used);
+                let left = match aligns.get(c) {
+                    Some(Alignment::Right) => pad,
+                    Some(Alignment::Center) => pad / 2,
+                    _ => 0,
+                };
+                spans.push(span(" ".repeat(left + 1), PreviewRole::Normal));
+                spans.extend(content);
+                spans.push(span(" ".repeat(pad - left + 1), PreviewRole::Normal));
+                spans.push(span("│".into(), PreviewRole::Rule));
+            }
+            out.push(RichLine { spans, table: true });
+        }
+    }
+    out.push(rule("└", "┴", "┘"));
+    out
 }
 
 fn cow(c: CowStr<'_>) -> String {
@@ -471,5 +664,38 @@ mod tests {
         assert!(plain.contains("docs"), "{plain}");
         assert!(!plain.contains("https://"), "{plain}");
         assert!(!plain.contains('['), "{plain}");
+    }
+
+    fn plain(lines: &[RichLine]) -> Vec<String> {
+        lines.iter().map(RichLine::plain).collect()
+    }
+
+    #[test]
+    fn table_is_a_grid_with_aligned_columns() {
+        let src = "| Name | Qty |\n| --- | --: |\n| ✅ ok | 5 |\n| long name | 12 |\n";
+        assert_eq!(
+            plain(&render_markdown_at(src, 50, 40)),
+            [
+                "┌───────────┬─────┐",
+                "│ Name      │ Qty │",
+                "├───────────┼─────┤",
+                "│ ✅ ok     │   5 │",
+                "│ long name │  12 │",
+                "└───────────┴─────┘",
+            ]
+        );
+    }
+
+    #[test]
+    fn wide_table_wraps_inside_its_cells() {
+        let src =
+            "| Key | Description |\n|---|---|\n| a | one two three four five six |\n| b | x |\n";
+        let lines = render_markdown_at(src, 50, 24);
+        let text = plain(&lines);
+        assert!(text.iter().all(|l| str_cells(l) == 24), "{text:#?}");
+        assert!(lines.iter().all(|l| l.table));
+        assert!(text.iter().any(|l| l.contains("six")), "{text:#?}");
+        // Tall rows are separated.
+        assert_eq!(text.iter().filter(|l| l.starts_with('├')).count(), 2);
     }
 }

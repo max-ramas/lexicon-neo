@@ -1431,10 +1431,11 @@ fn render_preview(
     if !payload.rich.is_empty() {
         // Soft-wrap Markdown preview rows (same idea as editor MD view).
         let mut flat: Vec<(usize, Option<String>)> = Vec::new();
-        for (i, row) in payload.rich.iter().enumerate() {
+        let rich = payload.rich_at(text_w);
+        for (i, row) in rich.iter().enumerate() {
             if soft_wrap {
                 let plain = row.plain();
-                if plain.chars().count() <= text_w {
+                if row.table || lexn_core::str_cells(&plain) <= text_w {
                     flat.push((i, None));
                 } else {
                     for chunk in crate::soft_wrap::wrap_plain(&plain, text_w) {
@@ -1454,7 +1455,7 @@ fn render_preview(
             let painted = if let Some(text) = chunk {
                 Line::from(Span::styled(text, base))
             } else {
-                rich_to_line(theme, &payload.rich[src])
+                rich_to_line(theme, &rich[src])
             };
             buf.set_line(
                 inner.x.saturating_add(1),

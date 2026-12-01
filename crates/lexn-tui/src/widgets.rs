@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use lexn_core::Document;
+use lexn_core::{Document, char_cells, str_cells};
 use lexn_highlight::{Highlighter, Theme, ThemeToken, token_at};
 use lexn_i18n::Catalog;
 use ratatui::buffer::Buffer;
@@ -126,7 +126,7 @@ impl Widget for EditorView<'_> {
                 self.theme,
                 self.highlighter,
                 vr,
-                if self.soft_wrap { 0 } else { self.scroll_x },
+                if vr.pan { self.scroll_x } else { 0 },
                 text_area,
                 row,
                 buf,
@@ -149,7 +149,7 @@ fn paint_md_rich(
     for (i, line) in rich.iter().enumerate() {
         if soft_wrap {
             let plain = line.plain();
-            if plain.chars().count() <= width {
+            if line.table || str_cells(&plain) <= width {
                 flat.push((i, None));
             } else {
                 for chunk in soft_wrap::wrap_plain(&plain, width) {
@@ -207,27 +207,25 @@ fn paint_visual_row(
     let base = theme_style(theme, ThemeToken::Default);
     let sel_style = theme_style(theme, ThemeToken::Selection);
     let mut spans = Vec::new();
-    let paint_from = if scroll_x > 0 {
-        vr.start_col.saturating_add(scroll_x)
-    } else {
-        vr.start_col
-    };
-    let paint_to = vr.end_col;
-    if paint_from >= paint_to && !(vr.start_col == vr.end_col) {
-        return;
-    }
+    let width = text_area.width as usize;
     let mut byte = start_byte;
+    // Screen cell of the current char, counted from the start of the row.
+    let mut cell = 0;
     for (col, ch) in chars.iter().enumerate() {
         let blen = ch.len_utf8();
-        if col < paint_from {
+        if col < vr.start_col {
             byte += blen;
             continue;
         }
-        if col >= paint_to {
+        let cells = char_cells(*ch);
+        let left = cell;
+        cell += cells;
+        if col >= vr.end_col || left >= scroll_x + width {
             break;
         }
-        if spans.len() >= text_area.width as usize {
-            break;
+        if cell <= scroll_x {
+            byte += blen;
+            continue;
         }
         let syntax_tok = token_at(&hl_spans, byte).unwrap_or(ThemeToken::Default);
         let mut style = if syntax_tok == ThemeToken::Default {
@@ -257,8 +255,16 @@ fn paint_visual_row(
             }
         }
         let selected = doc.is_selected_byte_or_col(byte, vr.line, col);
+        // A wide char cut by the left edge leaves blanks, so columns stay aligned.
+        let symbol = if left < scroll_x {
+            " ".repeat(cell - scroll_x)
+        } else if *ch == '\t' {
+            " ".to_string()
+        } else {
+            ch.to_string()
+        };
         spans.push(Span::styled(
-            ch.to_string(),
+            symbol,
             if selected { sel_style } else { style },
         ));
         byte += blen;

@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+- Tables: soft wrap no longer breaks table rows (they pan sideways instead); Markdown view and Quick Look draw them as an aligned grid
+- Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
+
 ### Added
 - Close the active document: `Ctrl+W`, File / Window menu, or `[×]` in the menu bar; unsaved changes are asked about, and the next open document is shown
 

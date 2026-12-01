@@ -16,7 +16,7 @@ use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
-use lexn_core::{Document, Pocket};
+use lexn_core::{Document, Pocket, char_cells, col_at_cell};
 use lexn_highlight::{BuiltinTheme, Highlighter, StyleCell, TextEdit, Theme, create_highlighter};
 use lexn_i18n::{Catalog, Lang};
 use lexn_io::{self as lio};
@@ -51,9 +51,19 @@ use crate::menu::{
 };
 use crate::recovery::Recovery;
 use crate::session::Session;
-use crate::soft_wrap::{build_visual_rows, visual_row_index};
+use crate::soft_wrap::{build_visual_rows, line_display, visual_row_index};
 use crate::widgets::{EditorView, FKeyBar, StatusBar};
 use crate::wiki_panel::{WikiPanel, WikiPanelView};
+
+/// Screen cells taken by chars `from..to` of a line.
+fn cells_between(doc: &Document, line: usize, from: usize, to: usize) -> usize {
+    line_display(doc, line)
+        .chars()
+        .skip(from)
+        .take(to.saturating_sub(from))
+        .map(char_cells)
+        .sum()
+}
 
 /// Event-loop control (not a keymap action).
 pub enum LoopControl {
@@ -221,7 +231,12 @@ impl App {
     fn refresh_md_rich_cache(&mut self) {
         if self.md_render_view && self.doc_is_markdown() {
             let src = self.doc().rope.to_string();
-            self.md_rich_cache = md_preview::render_markdown(&src, 8_000);
+            // One cell of left margin; before the first frame the width is unknown.
+            let width = match self.layout_editor.width {
+                0 => md_preview::DEFAULT_WIDTH,
+                w => usize::from(w) - 1,
+            };
+            self.md_rich_cache = md_preview::render_markdown_at(&src, 8_000, width);
         } else {
             self.md_rich_cache.clear();
         }
@@ -743,17 +758,18 @@ impl App {
         } else if vrow >= self.scroll_y + view_h {
             self.scroll_y = vrow + 1 - view_h;
         }
-        // Horizontal follow when wrap is off (scrolloff = 2).
-        if soft {
-            self.scroll_x = 0;
-        } else {
+        // Horizontal follow for rows that pan (scrolloff = 2).
+        if rows.get(vrow).is_some_and(|r| r.pan) {
             const OFF: usize = 2;
             let width = tw.max(OFF * 2 + 1);
-            if col < self.scroll_x + OFF {
-                self.scroll_x = col.saturating_sub(OFF);
-            } else if col + OFF >= self.scroll_x + width {
-                self.scroll_x = col + OFF + 1 - width;
+            let cell = cells_between(self.doc(), line, 0, col);
+            if cell < self.scroll_x + OFF {
+                self.scroll_x = cell.saturating_sub(OFF);
+            } else if cell + OFF >= self.scroll_x + width {
+                self.scroll_x = cell + OFF + 1 - width;
             }
+        } else {
+            self.scroll_x = 0;
         }
     }
 
@@ -2749,12 +2765,17 @@ impl App {
         let rows = build_visual_rows(self.doc(), tw.max(1), soft);
         let vidx = self.scroll_y + row_off;
         let (line, char_col) = if let Some(vr) = rows.get(vidx) {
-            let c = if soft {
-                vr.start_col + col_off
-            } else {
+            let cell = if vr.pan {
                 self.scroll_x + col_off
+            } else {
+                col_off
             };
-            (vr.line, c.min(vr.end_col.max(vr.start_col)))
+            let text = line_display(self.doc(), vr.line);
+            let row = text
+                .chars()
+                .skip(vr.start_col)
+                .take(vr.end_col.saturating_sub(vr.start_col));
+            (vr.line, vr.start_col + col_at_cell(row, cell))
         } else {
             (self.scroll_y + row_off, col_off)
         };
@@ -3018,11 +3039,12 @@ impl App {
             let rows = build_visual_rows(self.doc(), tw.max(1), self.user_config.soft_wrap);
             let vrow = visual_row_index(&rows, line, col);
             let cursor_y = chunks[1].y + (vrow.saturating_sub(self.scroll_y)) as u16;
-            let col_in_row = if self.user_config.soft_wrap {
-                let start = rows.get(vrow).map(|r| r.start_col).unwrap_or(0);
-                col.saturating_sub(start)
-            } else {
-                col.saturating_sub(self.scroll_x)
+            let col_in_row = match rows.get(vrow) {
+                Some(r) if r.pan => {
+                    cells_between(self.doc(), line, 0, col).saturating_sub(self.scroll_x)
+                }
+                Some(r) => cells_between(self.doc(), line, r.start_col, col),
+                None => col,
             };
             let cursor_x = chunks[1].x + gw + col_in_row as u16;
             if cursor_y < chunks[1].bottom() && cursor_x < chunks[1].right() {

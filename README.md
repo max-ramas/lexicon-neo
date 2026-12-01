@@ -76,7 +76,7 @@ The links always serve the latest release from [update.rms-ds.com](https://updat
 
 ```dockerfile
 FROM alpine:3.22
-ARG TARGETARCH=amd64
+ARG TARGETARCH
 RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${TARGETARCH}&src=readme" \
     | tar -xz -C /usr/local/bin lexnm
 ```
@@ -112,7 +112,7 @@ Legend: **✅** on by default / ready to use · **⚠️ built-in** available wi
 | `.lex` (CP866 / UTF-8) | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Themes | ✅ 7 built-ins + editor | ✅ 7 built-ins + editor | ❌ | ✅ | ✅ |
 | Deploy | **one binary**, no separate runtime to install | **one static binary** for Alpine / Docker (Linux x86_64 / aarch64) | system package | one binary | often + runtime files |
-| Binary size (approx.) | ~17–19 MiB | **~2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
+| Binary size (approx.) | ~18–19 MiB | **~1.7–2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Features
 
@@ -208,8 +208,7 @@ cargo install lexicon-neo --locked
 cargo binstall lexicon-neo
 
 # Homebrew (shared RMS tap)
-brew tap max-ramas/tap
-brew install lexn
+brew install max-ramas/tap/lexn
 
 # From a clone
 cargo install --path crates/lexn --force

@@ -76,7 +76,7 @@ TUI, который ведёт себя как небольшой десктоп
 
 ```dockerfile
 FROM alpine:3.22
-ARG TARGETARCH=amd64
+ARG TARGETARCH
 RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${TARGETARCH}&src=readme" \
     | tar -xz -C /usr/local/bin lexnm
 ```
@@ -112,7 +112,7 @@ RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${
 | `.lex` (CP866 / UTF-8) | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Темы | ✅ 7 + редактор | ✅ 7 + редактор | ❌ | ✅ | ✅ |
 | Деплой | **один бинарник**, без отдельного runtime | **один статический бинарник** для Alpine / Docker (Linux x86_64 / aarch64) | системный пакет | один бинарник | часто + runtime |
-| Размер бинарника | ~17–19 MiB | **~2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
+| Размер бинарника | ~18–19 MiB | **~1.7–2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Возможности
 
@@ -167,8 +167,7 @@ cargo install lexicon-neo --locked
 cargo binstall lexicon-neo
 
 # Homebrew (общий tap RMS)
-brew tap max-ramas/tap
-brew install lexn
+brew install max-ramas/tap/lexn
 
 # Из клона
 cargo install --path crates/lexn --force

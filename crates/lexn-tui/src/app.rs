@@ -24,7 +24,7 @@ use lexn_i18n::{Catalog, Lang};
 use lexn_io::{self as lio};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction as Axis, Layout, Rect};
 use ratatui::widgets::Clear;
 
 use crate::action::Action;
@@ -3032,7 +3032,7 @@ impl App {
     pub fn draw(&mut self, frame: &mut ratatui::Frame<'_>) {
         let area = frame.area();
         let chunks = Layout::default()
-            .direction(Direction::Vertical)
+            .direction(Axis::Vertical)
             .constraints([
                 Constraint::Length(1), // menu bar
                 Constraint::Min(1),    // editor

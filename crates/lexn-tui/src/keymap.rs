@@ -1,6 +1,7 @@
 //! Unified keymap: Lexicon F/Alt/Ctrl+K + modern Ctrl chords → [`Action`].
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use lexn_core::Direction;
 
 use crate::action::Action;
 use crate::config::KeymapProfile;
@@ -251,6 +252,20 @@ impl Keymap {
         );
 
         // Movement / edit
+        // Box drawing: Alt+arrows single, Alt+Shift+arrows double.
+        for (code, direction) in [
+            (KeyCode::Up, Direction::Up),
+            (KeyCode::Right, Direction::Right),
+            (KeyCode::Down, Direction::Down),
+            (KeyCode::Left, Direction::Left),
+        ] {
+            self.bind(KeyModifiers::ALT, code, Action::DrawBox(direction, false));
+            self.bind(
+                KeyModifiers::ALT | KeyModifiers::SHIFT,
+                code,
+                Action::DrawBox(direction, true),
+            );
+        }
         self.bind(KeyModifiers::NONE, KeyCode::Left, Action::MoveLeft);
         self.bind(KeyModifiers::NONE, KeyCode::Right, Action::MoveRight);
         self.bind(KeyModifiers::NONE, KeyCode::Up, Action::MoveUp);

@@ -48,6 +48,19 @@ In a `.md` file, with the cursor in a pipe table (outside code blocks):
 
 Every command realigns the table by screen width, keeps the `:--:` alignment marks, adds the delimiter row if it is missing, and is one undo step.
 
+## Box drawing
+
+`Ctrl+K O` or **Block → Box drawing** turns the mode on; the status bar shows `box` and the pen.
+
+| Keys | Does |
+|------|------|
+| Alt+arrows | Draw a single line that way |
+| Alt+Shift+arrows | Draw a double line |
+| Tab | Pick the pen: move → single → double → eraser; with the pen down the plain arrows draw |
+| `-` `\|` `+` | Place a single stroke and step right |
+
+Lines join into corners, tees and crosses, including single with double (`╒ ╫ ╪`); all of them can be saved in CP866 `.lex` files. Drawing overwrites what is in the cell and pads short lines; each step is one undo step. Many terminals (macOS Terminal, iTerm2 by default) do not send `Alt+←/→` as arrows: use the pen (`Tab`) or enable Option as Meta / `Esc+`.
+
 ## Lotus menu
 
 F10 or Esc toggles the top Lotus menu. Arrows navigate; Enter activates; Esc/F10 closes.

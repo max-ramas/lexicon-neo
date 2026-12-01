@@ -123,6 +123,7 @@ Legend: **✅** on by default / ready to use · **⚠️ built-in** available wi
 | **Editing** | Rope document, undo/redo (grouped multi-cursor), linear/rect blocks, pocket + OSC 52 / OS clipboard |
 | **Keymaps** | `modern` and `classic` Lexicon profiles → one Action registry ([docs/keymap.md](docs/keymap.md)) |
 | **Views** | Soft wrap (paragraph gutter), Markdown render, hex view, git diff vs HEAD |
+| **Box drawing** | `Ctrl+K O`, then `Alt+arrows` (+`Shift` for double) or a pen on `Tab`; corners and junctions join themselves |
 | **Tables** | `Tab` between Markdown cells with auto-align, rows / columns on `Ctrl+K`; rows never torn by soft wrap; Markdown view draws a grid that fits the pane |
 | **Project** | Tree + fuzzy explorer, Quick Look, project grep/replace, `[[wikilink]]` / wiki panel |
 | **Markup** | Bold / italic / underline / code (Alt+F1–F4; Ctrl/Cmd+B/I/U/\` in Markdown); paragraph align + reflow |

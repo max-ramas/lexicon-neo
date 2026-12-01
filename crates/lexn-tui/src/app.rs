@@ -16,13 +16,15 @@ use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
-use lexn_core::{Document, Pocket, TableOp, TableOutcome, char_cells, col_at_cell};
+use lexn_core::{
+    BoxPen, Direction, Document, Pocket, TableOp, TableOutcome, char_cells, col_at_cell,
+};
 use lexn_highlight::{BuiltinTheme, Highlighter, StyleCell, TextEdit, Theme, create_highlighter};
 use lexn_i18n::{Catalog, Lang};
 use lexn_io::{self as lio};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction as Axis, Layout, Rect};
 use ratatui::widgets::Clear;
 
 use crate::action::Action;
@@ -822,8 +824,10 @@ impl App {
             }
         }
 
-        match action {
+        match action.map(|a| self.box_pen_action(a)) {
             Some(a) => {
+                let drawing = matches!(a, Action::DrawBox(..) | Action::EraseBox(_))
+                    && self.doc().box_draw_mode;
                 let structural = a.is_editing()
                     || matches!(
                         a,
@@ -838,7 +842,8 @@ impl App {
                             | Action::InsertBoxH
                             | Action::InsertBoxV
                     )
-                    || a.is_table_edit();
+                    || a.is_table_edit()
+                    || drawing;
                 let format_edit = a.is_format_edit();
                 // Typing / pocket / undo leave rendered MD view → source.
                 // Format/markup keep the preview and refresh the rich cache below.
@@ -861,6 +866,30 @@ impl App {
                 ctrl
             }
             None => LoopControl::Continue,
+        }
+    }
+
+    /// In box-drawing mode Tab picks the pen, and with the pen down the plain
+    /// arrows draw or erase.
+    fn box_pen_action(&self, action: Action) -> Action {
+        let doc = self.doc();
+        if !doc.box_draw_mode {
+            return action;
+        }
+        let direction = match action {
+            Action::InsertTab => return Action::CycleBoxPen,
+            Action::MoveUp => Direction::Up,
+            Action::MoveRight => Direction::Right,
+            Action::MoveDown => Direction::Down,
+            Action::MoveLeft => Direction::Left,
+            _ => return action,
+        };
+        match doc.box_pen {
+            _ if self.md_render_view || self.select_armed => action,
+            BoxPen::Up => action,
+            BoxPen::Single => Action::DrawBox(direction, false),
+            BoxPen::Double => Action::DrawBox(direction, true),
+            BoxPen::Eraser => Action::EraseBox(direction),
         }
     }
 
@@ -1811,6 +1840,7 @@ impl App {
             hex: self.hex_mode,
             soft_wrap: self.user_config.soft_wrap,
             block_rect: self.doc().block_mode.kind == lexn_core::SelectionKind::Rect,
+            box_draw: self.doc().box_draw_mode,
             macro_rec: self.macros.recording,
         }
     }
@@ -1903,6 +1933,7 @@ impl App {
             "menu.item.table_row_del" => Action::TableDeleteRow,
             "menu.item.table_col_del" => Action::TableDeleteColumn,
             "menu.item.block_mode" => Action::ToggleBlockMode,
+            "menu.item.box_draw" => Action::ToggleBoxDraw,
             "menu.item.bold" => Action::MarkupBold,
             "menu.item.italic" => Action::MarkupItalic,
             "menu.item.underline" => Action::MarkupUnderline,
@@ -2178,16 +2209,40 @@ impl App {
                 );
             }
             Action::ToggleBoxDraw => {
+                self.menu.close();
                 let doc = self.doc_mut();
                 doc.box_draw_mode = !doc.box_draw_mode;
-                self.status_message = format!(
-                    "box-draw {}",
-                    if doc.box_draw_mode {
-                        "on (-|+/)"
-                    } else {
-                        "off"
-                    }
-                );
+                doc.box_pen = BoxPen::Up;
+                let key = if doc.box_draw_mode {
+                    "status.box_on"
+                } else {
+                    "status.box_off"
+                };
+                self.status_message = self.catalog.t(key).into();
+            }
+            Action::CycleBoxPen => {
+                let doc = self.doc_mut();
+                doc.box_pen = doc.box_pen.next();
+                let key = match doc.box_pen {
+                    BoxPen::Up => "status.pen_up",
+                    BoxPen::Single => "status.pen_single",
+                    BoxPen::Double => "status.pen_double",
+                    BoxPen::Eraser => "status.pen_eraser",
+                };
+                self.status_message = self.catalog.t(key).into();
+            }
+            Action::DrawBox(direction, double) => {
+                if self.doc().box_draw_mode {
+                    self.select_armed = false;
+                    self.doc_mut().draw_box_line(direction, double);
+                } else {
+                    self.status_message = self.catalog.t("status.box_hint").into();
+                }
+            }
+            Action::EraseBox(direction) => {
+                if self.doc().box_draw_mode {
+                    self.doc_mut().erase_box_cell(direction);
+                }
             }
             Action::PocketCopy => self.pocket_copy(false),
             Action::PocketCut => self.pocket_copy(true),
@@ -2910,7 +2965,7 @@ impl App {
     pub fn draw(&mut self, frame: &mut ratatui::Frame<'_>) {
         let area = frame.area();
         let chunks = Layout::default()
-            .direction(Direction::Vertical)
+            .direction(Axis::Vertical)
             .constraints([
                 Constraint::Length(1), // menu bar
                 Constraint::Min(1),    // editor
@@ -3366,5 +3421,7 @@ mod quit_flow_tests {
     }
 }
 
+#[cfg(test)]
+mod box_tests;
 #[cfg(test)]
 mod close_tests;

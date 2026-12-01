@@ -1,4 +1,4 @@
-# Release readiness (0.2.0)
+# Release readiness (0.3.0)
 
 ## Verdict: **early beta / dogfood** — not yet for irreplaceable documents without backups
 

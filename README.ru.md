@@ -19,7 +19,7 @@
 
 \*Windows — best-effort (TTY / буфер обмена через PowerShell).
 
-[Зачем](#зачем) • [Сравнение](#сравнение) • [Возможности](#возможности) • [Установка](#установка) • [Лицензия](#лицензия)
+[Зачем](#зачем) • [lexnm](#lexnm-для-alpine-и-docker) • [Скачать](#скачать) • [Сравнение](#сравнение) • [Возможности](#возможности) • [Установка](#установка) • [Лицензия](#лицензия)
 
 </div>
 
@@ -29,7 +29,9 @@
 >
 > **lexn** — local-first. Сам редактор никогда не открывает сетевых соединений: нет телеметрии, аналитики и выгрузки файлов. Установщики и `cargo binstall` качают артефакты только по вашей команде.
 >
-> Единственное исключение — по явной команде: `lexn --check-update` спрашивает у [`update.rms-ds.com`](https://update.rms-ds.com), вышла ли новая версия. В запросе канал, ОС, архитектура процессора и ваша версия (без аккаунта, имён и содержимого файлов); как при любом веб-запросе, сервер видит ваш IP-адрес. Ничего не скачивается и не устанавливается. Отключается переменной `LEXN_NO_UPDATE_CHECK=1`.
+> Единственное исключение — по явной команде: `lexn --check-update` спрашивает у [`update.rms-ds.com`](https://update.rms-ds.com), вышла ли новая версия. В запросе канал, ОС, архитектура процессора и ваша версия (без аккаунта, имён и содержимого файлов); как при любом веб-запросе, сервер видит ваш IP-адрес. Ничего не скачивается и не устанавливается. `lexnm --check-update` делает то же самое через системный `curl` или `wget`. Отключается переменной `LEXN_NO_UPDATE_CHECK=1`.
+>
+> [Ссылки для скачивания](#скачать) ведут на тот же сервер, он считает скачивания (ссылки помечены `src=readme`).
 
 ---
 
@@ -51,40 +53,66 @@ TUI, который ведёт себя как небольшой десктоп
 
 Родословная UX — **Лексикон** и **FAR**: плотный, быстрый, с меню. **lexn** сохраняет эту мышечную память на современном Rust (rope, атомарное сохранение, tree-sitter, git-gutter), не превращаясь в DOS-текстовый процессор. Оригинал Лексикона — советская разработка с богатой русскоязычной аудиторией; **Neo** — универсальный инструмент (английский UI по умолчанию, русский — по желанию).
 
-**Статус:** ранний beta / dogfood (`0.2.0`). См. [docs/release.md](docs/release.md), прежде чем полагаться на единственные копии важных файлов.
+**Статус:** ранний beta / dogfood (`0.3.0`). См. [docs/release.md](docs/release.md), прежде чем полагаться на единственные копии важных файлов.
+
+## lexnm для Alpine и Docker
+
+В разработке и DevOps есть задачи, где лёгкость важнее богатой подсветки кода. `lexnm` (Lexicon Neo Mini) сделан для образов Alpine и Docker: удобство и мощь Lexicon Neo в одном статическом бинарнике около 2 МБ, а размер сэкономлен на некритичных частях. Подсветка кода упрощена — тот, кто дошёл до сборки образов Alpine и Docker, легко с этим справится :)
+
+Что именно отличается: [docs/mini.md](docs/mini.md).
+
+## Скачать
+
+Ссылки всегда отдают последний релиз с сервера обновлений [update.rms-ds.com](https://update.rms-ds.com).
+
+| Система | `lexn` | `lexnm` |
+| --- | --- | --- |
+| Linux x86_64 | [.deb](https://update.rms-ds.com/get/lexn/deb?platform=linux&arch=amd64&src=readme) · [.rpm](https://update.rms-ds.com/get/lexn/rpm?platform=linux&arch=amd64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=linux&arch=amd64&src=readme) | [.tar.gz](https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=amd64&src=readme) |
+| Linux aarch64 | [.deb](https://update.rms-ds.com/get/lexn/deb?platform=linux&arch=arm64&src=readme) · [.rpm](https://update.rms-ds.com/get/lexn/rpm?platform=linux&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=linux&arch=arm64&src=readme) | [.tar.gz](https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=arm64&src=readme) |
+| macOS (Apple Silicon) | [.pkg](https://update.rms-ds.com/get/lexn/pkg?platform=darwin&arch=arm64&src=readme) · [.tar.gz](https://update.rms-ds.com/get/lexn/tar.gz?platform=darwin&arch=arm64&src=readme) | — |
+| Windows x64 | [.msi](https://update.rms-ds.com/get/lexn/msi?platform=windows&arch=amd64&src=readme) · [.zip](https://update.rms-ds.com/get/lexn/zip?platform=windows&arch=amd64&src=readme) | — |
+
+`lexnm` в образе:
+
+```dockerfile
+FROM alpine:3.22
+ARG TARGETARCH=amd64
+RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${TARGETARCH}&src=readme" \
+    | tar -xz -C /usr/local/bin lexnm
+```
 
 ## Сравнение
 
 Легенда: **✅** включено по умолчанию / готово к использованию · **⚠️ встроено** без плагинов, но нужно включить или это другой UX · **⚠️ плагин** · **❌** нет.
 
-| Фича | nano | micro | vim | **lexn** |
-| --- | --- | --- | --- | --- |
-| Порог входа | Низкий (cryptic) | Нулевой (GUI) | Высокий (моды) | **Нулевой** (меню + F-клавиши) |
-| Мышь | ⚠️ встроено (часто выкл. по умолчанию) | ✅ | ⚠️ встроено (`set mouse=a`) | ✅ по умолчанию (меню, FM, диалоги) |
-| File Manager (2 панели) | ❌ | ❌ | ❌ | ✅ FAR-стиль |
-| Файловые операции (cp/mv/rm/mkdir) | ❌ | ❌ | ⚠️ шелл / netrw | ✅ F5–F8 |
-| Атрибуты (chmod) | ❌ | ❌ | ❌ | ✅ Ctrl+A |
-| Quick Look + размер папок (Space) | ❌ | ❌ | ❌ | ✅ |
-| Multi-document | ⚠️ буферы (не окна) | ✅ вкладки | ✅ buffers + tabs | ✅ до 10 окон (Alt+1…9) |
-| Нативные хоткеи (Ctrl+C/V/Z/S) | ❌ | ✅ | ⚠️ remap / моды | ✅ (+ выделить всё) |
-| Две раскладки (modern / classic) | ❌ | ❌ | ❌ | ✅ на лету |
-| Soft wrap | ⚠️ | ✅ | ⚠️ встроено | ✅ gutter абзацев |
-| Подсветка синтаксиса | ⚠️ базовая | ✅ | ✅ | ✅ tree-sitter |
-| Git gutter + Diff vs HEAD | ❌ | ⚠️ плагин | ⚠️ плагин | ✅ из коробки |
-| Встроенный subshell | ❌ | ❌ | ✅ `:terminal` | ✅ Ctrl+O FAR/MC |
-| Прямоугольные блоки | ❌ | ❌ | ✅ visual-block (модальный) | ✅ немодальный |
-| Мультикурсор | ❌ | ❌ | ⚠️ плагин | ✅ групповой undo |
-| Второй буфер обмена | ❌ | ❌ | ✅ регистры | ✅ карман |
-| OSC 52 (SSH clipboard) | ❌ | ❌ | ⚠️ плагин / term | ✅ (+ системный буфер) |
-| Псевдографика / таблицы | ❌ | ❌ | ❌ | ✅ автостыковка |
-| Markdown preview | ❌ | ❌ | ⚠️ плагин | ✅ |
-| Поиск / замена по проекту | ❌ | ❌ | ✅ `:grep` / `:vimgrep` | ✅ project UI |
-| `[[wikilink]]` / wiki-панель | ❌ | ❌ | ⚠️ плагин | ✅ |
-| Восстановление сессии | ❌ | ⚠️ | ✅ `:mksession` | ✅ буферы, виды, тема |
-| `.lex` (CP866 / UTF-8) | ❌ | ❌ | ❌ | ✅ |
-| Темы | ❌ | ✅ | ✅ | ✅ 7 + редактор |
-| Деплой | системный пакет | один бинарник | часто + runtime | **один бинарник**, без отдельного runtime |
-| Размер бинарника | ~100 KiB | ~10 MiB | ~3 MiB | ~17 MiB |
+| Фича | **lexn** | **lexnm** | nano | micro | vim |
+| --- | --- | --- | --- | --- | --- |
+| Порог входа | **Нулевой** (меню + F-клавиши) | **Нулевой** (меню + F-клавиши) | Низкий (cryptic) | Нулевой (GUI) | Высокий (моды) |
+| Мышь | ✅ по умолчанию (меню, FM, диалоги) | ✅ по умолчанию (меню, FM, диалоги) | ⚠️ встроено (часто выкл. по умолчанию) | ✅ | ⚠️ встроено (`set mouse=a`) |
+| File Manager (2 панели) | ✅ FAR-стиль | ✅ FAR-стиль | ❌ | ❌ | ❌ |
+| Файловые операции (cp/mv/rm/mkdir) | ✅ F5–F8 | ✅ F5–F8 | ❌ | ❌ | ⚠️ шелл / netrw |
+| Атрибуты (chmod) | ✅ Ctrl+A | ✅ Ctrl+A | ❌ | ❌ | ❌ |
+| Quick Look + размер папок (Space) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Multi-document | ✅ до 10 окон (Alt+1…9) | ✅ до 10 окон (Alt+1…9) | ⚠️ буферы (не окна) | ✅ вкладки | ✅ buffers + tabs |
+| Нативные хоткеи (Ctrl+C/V/Z/S) | ✅ (+ выделить всё) | ✅ (+ выделить всё) | ❌ | ✅ | ⚠️ remap / моды |
+| Две раскладки (modern / classic) | ✅ на лету | ✅ на лету | ❌ | ❌ | ❌ |
+| Soft wrap | ✅ gutter абзацев | ✅ gutter абзацев | ⚠️ | ✅ | ⚠️ встроено |
+| Подсветка синтаксиса | ✅ tree-sitter | ✅ облегчённая (комментарии, строки, ключевые слова) | ⚠️ базовая | ✅ | ✅ |
+| Git gutter + Diff vs HEAD | ✅ из коробки | ✅ из коробки | ❌ | ⚠️ плагин | ⚠️ плагин |
+| Встроенный subshell | ✅ Ctrl+O FAR/MC | ✅ Ctrl+O FAR/MC | ❌ | ❌ | ✅ `:terminal` |
+| Прямоугольные блоки | ✅ немодальный | ✅ немодальный | ❌ | ❌ | ✅ visual-block (модальный) |
+| Мультикурсор | ✅ групповой undo | ✅ групповой undo | ❌ | ❌ | ⚠️ плагин |
+| Второй буфер обмена | ✅ карман | ✅ карман | ❌ | ❌ | ✅ регистры |
+| OSC 52 (SSH clipboard) | ✅ (+ системный буфер) | ✅ (+ системный буфер) | ❌ | ❌ | ⚠️ плагин / term |
+| Псевдографика / таблицы | ✅ автостыковка | ✅ автостыковка | ❌ | ❌ | ❌ |
+| Markdown preview | ✅ | ✅ | ❌ | ❌ | ⚠️ плагин |
+| Поиск / замена по проекту | ✅ project UI | ✅ project UI | ❌ | ❌ | ✅ `:grep` / `:vimgrep` |
+| `[[wikilink]]` / wiki-панель | ✅ | ✅ | ❌ | ❌ | ⚠️ плагин |
+| Восстановление сессии | ✅ буферы, виды, тема | ✅ буферы, виды, тема | ❌ | ⚠️ | ✅ `:mksession` |
+| `.lex` (CP866 / UTF-8) | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Темы | ✅ 7 + редактор | ✅ 7 + редактор | ❌ | ✅ | ✅ |
+| Деплой | **один бинарник**, без отдельного runtime | **один статический бинарник** для Alpine / Docker (Linux x86_64 / aarch64) | системный пакет | один бинарник | часто + runtime |
+| Размер бинарника | ~17–19 MiB | **~2 MiB** | ~100 KiB | ~10 MiB | ~3 MiB |
 
 ## Возможности
 
@@ -148,7 +176,7 @@ cargo install --path crates/lexn --force
 lexn --version
 ```
 
-**Alpine / Docker:** `lexnm` — тот же редактор маленьким статическим musl-бинарником, см. [docs/mini.md](docs/mini.md).
+Готовые файлы, в том числе `lexnm` для Alpine / Docker: [Скачать](#скачать).
 
 Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — портативные `.tar.gz`/`.zip` **и** нативные `.deb`/`.rpm`/`.pkg`/`.msi` (как у Memory), плюс манифесты релиза `lexn` и `lexnm` для update center при наличии secrets, crates.io и Homebrew tap. Подробнее: [docs/release.md](docs/release.md) · [docs/homebrew.md](docs/homebrew.md).
 
@@ -171,6 +199,7 @@ Release CI (тег `v*`): linux (x86_64 + aarch64) / macOS arm64 / Windows — �
 | [docs/keymap.md](docs/keymap.md) | Action и профили |
 | [docs/cli-ux.md](docs/cli-ux.md) | TTY vs флаги |
 | [docs/release.md](docs/release.md) | Готовность релиза и пайплайн |
+| [docs/mini.md](docs/mini.md) | `lexnm`, маленькая сборка для Alpine / Docker |
 | [docs/vision.md](docs/vision.md) | Фокус продукта |
 
 ## Лицензия

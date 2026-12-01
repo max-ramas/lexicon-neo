@@ -43,7 +43,9 @@ ADD lexnm_<version>_x86_64-unknown-linux-musl.tar.gz /opt/lexnm/
 RUN ln -s /opt/lexnm/lexnm /usr/local/bin/lexnm
 ```
 
-`ADD` unpacks a local archive. The binary needs no packages. Run it with a
+`ADD` unpacks a local archive; [README → Download](../README.md#download) shows the same with the
+latest release fetched from the update center. The binary needs no packages (the git gutter and
+diff use `git` when it is installed). Run it with a
 terminal: `docker run -it … lexnm file`.
 
 ## Build

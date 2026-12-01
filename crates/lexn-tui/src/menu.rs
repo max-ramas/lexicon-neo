@@ -68,6 +68,11 @@ pub fn menu_items(menu_idx: usize) -> &'static [&'static str] {
             "menu.item.grep",
             "menu.item.wikilink",
             "menu.item.wiki_panel",
+            "menu.item.table_align",
+            "menu.item.table_row",
+            "menu.item.table_col",
+            "menu.item.table_row_del",
+            "menu.item.table_col_del",
         ],
         3 => &[
             "menu.item.block_mode",

@@ -799,6 +799,16 @@ impl Document {
         Some(op)
     }
 
+    /// Replace `start..end` with `text` as one undo step; the cursor follows the text.
+    pub(crate) fn replace_range(&mut self, start: usize, end: usize, text: &str) {
+        let mut ops = Vec::new();
+        ops.extend(self.delete_range_ex(start, end, false));
+        ops.push(self.insert_bytes_at(start, text, false));
+        self.undo.push_group(ops);
+        self.cursor.byte = start + text.len();
+        self.pending_edit = None; // full highlighter resync
+    }
+
     pub fn move_left(&mut self) {
         if self.cursor.byte == 0 {
             return;

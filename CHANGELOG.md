@@ -12,6 +12,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
 
 ### Added
+- Markdown table editing: `Tab` / `Shift+Tab` between cells, alignment by screen width, insert and delete rows and columns (`Ctrl+K` then `Tab`, `↓`, `→`, `Backspace` or `Delete`; also in the Text menu)
 - Close the active document: `Ctrl+W`, File / Window menu, or `[×]` in the menu bar; unsaved changes are asked about, and the next open document is shown
 
 ## [0.3.0] — 2026-12-01

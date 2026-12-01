@@ -123,7 +123,7 @@ RUN wget -qO- "https://update.rms-ds.com/get/lexnm/tar.gz?platform=linux&arch=${
 | **Правка** | Rope, undo/redo (групповой multi-cursor), блоки, карман + OSC 52 / системный буфер |
 | **Клавиши** | Профили `modern` и `classic` → один реестр Action ([docs/keymap.md](docs/keymap.md)) |
 | **Виды** | Soft wrap, Markdown, hex, diff vs HEAD |
-| **Таблицы** | Перенос строк не рвёт таблицы; Markdown-просмотр рисует сетку по ширине окна |
+| **Таблицы** | `Tab` по ячейкам Markdown с автовыравниванием, строки и столбцы на `Ctrl+K`; перенос строк не рвёт таблицы; Markdown-просмотр рисует сетку по ширине окна |
 | **Проект** | Дерево + fuzzy, Quick Look, grep/replace, `[[wikilink]]` / wiki-панель |
 | **Разметка** | Жирный / курсив / подчёркивание / код; выравнивание абзацев |
 | **Темы** | Встроенные + JSON-редактор; язык UI (en / ru) |

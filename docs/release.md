@@ -69,3 +69,9 @@ brew tap max-ramas/tap && brew install lexn
 ```
 
 Binary name: `lexn`. See [homebrew.md](homebrew.md).
+
+### Repeated runs and immutable releases
+
+Tag pushes and manual dispatches for the same version share one concurrency group. The plan and publication jobs refuse any tag with an existing GitHub Release, including drafts; API/network errors fail closed. Never rerun a whole release to replace published files. For a new build, bump the patch version. If only crates.io publication failed after a successful GitHub release, rerun that failed job instead.
+
+The update center keeps each product/version immutable. A second signed manifest may differ in timestamps, sequence or rebuilt archive bytes even for the same source commit, and will correctly be rejected. Do not use manual dispatch just because a tag-triggered run is not immediately visible; first inspect authenticated Actions data and wait for event delivery. Recovery of an accidentally overwritten GitHub release must use the original accepted signed manifests and their exact artifact hashes, with explicit owner approval.

@@ -1,6 +1,6 @@
-# Release readiness (0.4.0)
+# Release readiness (0.4.1)
 
-## Current release: 0.4.0
+## Current release: 0.4.1
 
 This release includes safe project replacement, grouped multicursor undo/redo, crash recovery and save protections. Validation, build targets and known limitations are listed below; save semantics and recovery timing are described in [README → Your data](../README.md#your-data).
 

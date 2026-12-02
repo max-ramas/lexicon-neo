@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-02
+
+### Fixed
+- Markdown horizontal rules and table borders use the current theme’s normal text and background colors instead of filled panel-title colors, in both Markdown view and Quick Look
+
+### Changed
+- Minimum Rust version is now 1.90 to match locked dependencies; CI checks full and Mini workspace/package builds on that toolchain
+- Align English/Russian documentation with current behavior and supported builds; remove the obsolete early-beta designation
+- Correct terminal-editor comparisons, keymap details, shell lifecycle, clipboard requirements and recovery/save/search limitations
+
 ## [0.4.0] — 2026-12-01
 
 ### Added

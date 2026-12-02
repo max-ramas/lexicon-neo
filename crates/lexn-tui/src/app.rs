@@ -394,13 +394,12 @@ impl App {
         if let Some((_, path)) = Session::list_user_themes()
             .into_iter()
             .find(|(n, _)| n == id)
+            && let Ok(theme) = Theme::load_file(&path)
         {
-            if let Ok(theme) = Theme::load_file(&path) {
-                self.theme_id = theme.name.clone();
-                self.theme = theme;
-                self.status_message = format!("theme: {}", self.theme_id);
-                return;
-            }
+            self.theme_id = theme.name.clone();
+            self.theme = theme;
+            self.status_message = format!("theme: {}", self.theme_id);
+            return;
         }
         self.status_message = format!("unknown theme: {id}");
     }
@@ -613,10 +612,10 @@ impl App {
         if self.explorer.open {
             return self.explorer.root().to_path_buf();
         }
-        if let Some(parent) = self.doc().path.as_ref().and_then(|p| p.parent()) {
-            if !parent.as_os_str().is_empty() {
-                return parent.to_path_buf();
-            }
+        if let Some(parent) = self.doc().path.as_ref().and_then(|p| p.parent())
+            && !parent.as_os_str().is_empty()
+        {
+            return parent.to_path_buf();
         }
         std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
     }
@@ -680,16 +679,14 @@ impl App {
             self.highlighter = create_highlighter(&lang, true);
         }
         let pending = self.doc_mut().take_pending_edit();
-        if !mismatch {
-            if let Some(edit) = pending {
-                self.highlighter.on_edit(TextEdit {
-                    start_byte: edit.start_byte,
-                    old_end_byte: edit.old_end_byte,
-                    new_end_byte: edit.new_end_byte,
-                    new_text: &edit.new_text,
-                });
-                return;
-            }
+        if !mismatch && let Some(edit) = pending {
+            self.highlighter.on_edit(TextEdit {
+                start_byte: edit.start_byte,
+                old_end_byte: edit.old_end_byte,
+                new_end_byte: edit.new_end_byte,
+                new_text: &edit.new_text,
+            });
+            return;
         }
         let text = self.doc().rope.to_string();
         self.highlighter.set_text(&text);
@@ -966,10 +963,10 @@ impl App {
         match self.dialog.kind {
             Some(DialogKind::PickList) => {
                 if let Some(idx) = pick_list_item_at(area, &self.dialog, col, row) {
-                    if let Some(submit) = self.dialog.pick_click(idx) {
-                        if matches!(self.apply_dialog_submit(submit), LoopControl::Quit) {
-                            self.quit_requested = true;
-                        }
+                    if let Some(submit) = self.dialog.pick_click(idx)
+                        && matches!(self.apply_dialog_submit(submit), LoopControl::Quit)
+                    {
+                        self.quit_requested = true;
                     }
                 } else {
                     // Click outside the list frame → cancel (Esc).
@@ -1522,13 +1519,13 @@ impl App {
                     return LoopControl::Continue;
                 }
                 KeyCode::Enter => {
-                    if let Some(c) = self.explorer.open_confirm.take() {
-                        if c.focus_yes {
-                            self.open_path(c.path);
-                            self.explorer.close();
-                        }
-                        // No → dismiss, keep browsing
+                    if let Some(c) = self.explorer.open_confirm.take()
+                        && c.focus_yes
+                    {
+                        self.open_path(c.path);
+                        self.explorer.close();
                     }
+                    // No → dismiss, keep browsing
                     return LoopControl::Continue;
                 }
                 KeyCode::Up => {
@@ -2223,12 +2220,11 @@ impl App {
             Action::ToggleSyntax => {
                 // If language was never detected (unknown ext / toggled before open),
                 // retry from path so HL can actually attach.
-                if self.doc().language.is_empty() {
-                    if let Some(path) = self.doc().path.clone() {
-                        if let Some(lang) = lio::detect_language(&path) {
-                            self.doc_mut().language = lang;
-                        }
-                    }
+                if self.doc().language.is_empty()
+                    && let Some(path) = self.doc().path.clone()
+                    && let Some(lang) = lio::detect_language(&path)
+                {
+                    self.doc_mut().language = lang;
                 }
                 let doc = self.doc_mut();
                 doc.syntax_enabled = !doc.syntax_enabled;

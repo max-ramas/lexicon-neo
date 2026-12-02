@@ -193,14 +193,13 @@ impl Explorer {
         self.dir_sizes.clear();
         self.rebuild_tree();
         self.start_index_job();
-        if let Some(name) = select_name {
-            if let Some(i) = self
+        if let Some(name) = select_name
+            && let Some(i) = self
                 .rows
                 .iter()
                 .position(|e| e.name == name && e.is_dir && e.name != "..")
-            {
-                self.cursor = i;
-            }
+        {
+            self.cursor = i;
         }
     }
 
@@ -225,10 +224,10 @@ impl Explorer {
         self.start_index_job();
         self.marked = marked.into_iter().filter(|p| p.exists()).collect();
         self.dir_sizes = dir_sizes.into_iter().filter(|(p, _)| p.exists()).collect();
-        if let Some(name) = select {
-            if let Some(i) = self.rows.iter().position(|e| e.name == name) {
-                self.cursor = i;
-            }
+        if let Some(name) = select
+            && let Some(i) = self.rows.iter().position(|e| e.name == name)
+        {
+            self.cursor = i;
         }
         let _ = root;
         self.sort
@@ -570,10 +569,10 @@ impl Explorer {
         if !query.is_empty() {
             self.query = query;
             self.recompute_fuzzy();
-        } else if let Some(name) = select {
-            if let Some(i) = self.rows.iter().position(|e| e.name == name) {
-                self.cursor = i;
-            }
+        } else if let Some(name) = select
+            && let Some(i) = self.rows.iter().position(|e| e.name == name)
+        {
+            self.cursor = i;
         }
 
         self.marked = marked.into_iter().filter(|p| p.exists()).collect();
@@ -1331,11 +1330,11 @@ fn render_info_panel(
             .unwrap_or_else(|| file_risk::format_entry_status(&path));
         line(buf, y, &st, base);
         y = y.saturating_add(1);
-        if !path.is_dir() {
-            if let Some(r) = open_warn(&path) {
-                line(buf, y, catalog.t(r.i18n_key()), accent);
-                y = y.saturating_add(1);
-            }
+        if !path.is_dir()
+            && let Some(r) = open_warn(&path)
+        {
+            line(buf, y, catalog.t(r.i18n_key()), accent);
+            y = y.saturating_add(1);
         }
         y = y.saturating_add(1);
     }

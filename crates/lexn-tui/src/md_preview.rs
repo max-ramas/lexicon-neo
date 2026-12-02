@@ -7,7 +7,7 @@ use ratatui::text::{Line, Span};
 
 use lexn_highlight::Theme;
 
-use crate::paint::{panel_base, panel_dir, panel_title};
+use crate::paint::{panel_base, panel_dir};
 use crate::soft_wrap::wrap_end;
 
 /// Layout width when the pane width is not known.
@@ -126,7 +126,8 @@ pub fn role_style(theme: &Theme, role: PreviewRole) -> Style {
             .add_modifier(Modifier::UNDERLINED),
         PreviewRole::Quote => Style::default().fg(Color::LightBlue).bg(bg),
         PreviewRole::ListMark => panel_dir(theme),
-        PreviewRole::Rule => panel_title(theme),
+        // Document rules and table borders use document colors, not panel chrome.
+        PreviewRole::Rule => panel_base(theme),
         PreviewRole::Dim => Style::default().fg(Color::DarkGray).bg(bg),
     }
 }
@@ -186,11 +187,11 @@ impl Builder {
             return;
         }
         let role = self.role();
-        if let Some(last) = self.current.last_mut() {
-            if last.role == role {
-                last.text.push_str(text);
-                return;
-            }
+        if let Some(last) = self.current.last_mut()
+            && last.role == role
+        {
+            last.text.push_str(text);
+            return;
         }
         self.current.push(RichSpan {
             text: text.to_string(),

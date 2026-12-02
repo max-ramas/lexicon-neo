@@ -433,12 +433,11 @@ impl Document {
         if at > 0 {
             let prev = text[..at].chars().next_back();
             let cur = text[at..].chars().next();
-            if cur.is_none_or(|c| !is_word(c)) {
-                if let Some(c) = prev {
-                    if is_word(c) {
-                        at -= c.len_utf8();
-                    }
-                }
+            if cur.is_none_or(|c| !is_word(c))
+                && let Some(c) = prev
+                && is_word(c)
+            {
+                at -= c.len_utf8();
             }
         }
         let ch = text[at..].chars().next()?;
@@ -1175,10 +1174,10 @@ impl Document {
     fn replace_whole_text(&mut self, new_text: &str) {
         let len = self.len_bytes();
         let mut ops = Vec::new();
-        if len > 0 {
-            if let Some(op) = self.delete_range_ex(0, len, false) {
-                ops.push(op);
-            }
+        if len > 0
+            && let Some(op) = self.delete_range_ex(0, len, false)
+        {
+            ops.push(op);
         }
         if !new_text.is_empty() {
             ops.push(self.insert_bytes_at(0, new_text, false));

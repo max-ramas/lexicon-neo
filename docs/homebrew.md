@@ -19,14 +19,15 @@ Requires secret `TAP_DISPATCH_TOKEN` on the product repo (classic PAT with `repo
 ## Manual install from a release asset
 
 ```bash
-curl -L -o lexn.tar.gz \
-  "https://github.com/max-ramas/lexicon-neo/releases/download/v0.1.1/lexn_0.1.1_aarch64-apple-darwin.tar.gz"
+curl -fL -o lexn.tar.gz \
+  "https://update.rms-ds.com/get/lexn/tar.gz?platform=darwin&arch=arm64&src=docs"
 tar -xzf lexn.tar.gz
+mkdir -p ~/.local/bin
 install -m 755 lexn ~/.local/bin/lexn
 ```
 
 ## Formula notes
 
 - Bottle binary inside the archive is named **`lexn`**
-- macOS Intel is not bottled in the tap yet (see formula `odie`); use `cargo install lexicon-neo` or Linux/Windows packages from GitHub Releases
+- macOS Intel is not bottled in the tap yet (see formula `odie`); build from source with Rust 1.90+ (`cargo install lexicon-neo --locked`); Linux/Windows packages do not run on macOS
 - License: AGPL-3.0-only

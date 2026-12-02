@@ -17,7 +17,7 @@ license = "AGPL-3.0-only"
 repository = "https://github.com/max-ramas/lexicon-neo"
 homepage = "https://rms-ds.com"
 authors = ["Maksim Ramzaev <max@rms-ds.com>"]
-rust-version = "1.85"
+rust-version = "1.90"
 
 [workspace.dependencies]
 # Path-only members (publish = false). crates.io gets a flattened single package.

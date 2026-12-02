@@ -1,12 +1,12 @@
 # Release readiness (0.4.0)
 
-## Verdict: **early beta / dogfood** — not yet for irreplaceable documents without backups
+## Current release: 0.4.0
 
-Character and architecture are solid; reliability work is catching up (atomic save, safe project-replace, multicursor undo). Prefer dogfooding over trusting sole copies of important files.
+This release includes safe project replacement, grouped multicursor undo/redo, crash recovery and save protections. Validation, build targets and known limitations are listed below; save semantics and recovery timing are described in [README → Your data](../README.md#your-data).
 
 ### Green
 - [x] `cargo test --workspace` / `clippy -D warnings`
-- [x] Atomic save (`write_atomic` temp → rename)
+- [x] Save through synced temp → rename for ordinary files; hard-linked files are rewritten in place to preserve links (not atomic); ACLs and extended attributes are not carried over
 - [x] Project replace updates open buffers in-memory (no dirty clobber via reload)
 - [x] Multicursor delete/backspace undo/redo order + group HL resync
 - [x] Release profile: LTO + strip
@@ -19,6 +19,12 @@ Character and architecture are solid; reliability work is catching up (atomic sa
 - [x] crates.io publish + Homebrew tap dispatch
 
 ### Gaps / known limits
+- Source builds with the current lockfile require Rust 1.90+; workspace and flattened crates.io metadata must stay aligned.
+- Linux full builds use GNU/glibc on Ubuntu 24.04; the CI symbol-version ceiling is glibc 2.39, not proof of compatibility with older distributions. Mini uses static musl for Alpine.
+- Git integration needs `git`; native Linux clipboard needs external helpers. OSC 52 is copy-only; SSH paste uses the terminal.
+- FM has one directory tree plus an info/preview pane, not two directory panels. Shell visits start a new child process; Ctrl+O returns by exiting it in bash/zsh/fish.
+- Recovery writes every 2s and offers snapshots at startup only after 30s without a heartbeat. Immediate restarts may not offer recovery.
+- Project search/replace filters file extensions/names and UTF-8 content, skips symlinks/hidden directories and files over 512 KiB; `.env` is excluded. Search displays up to 200 matching lines; replacement scans independently.
 - `app.rs` still a large orchestrator (markup/format extracted; more splits TBD)
 - Scenario coverage (emoji, rect blocks, session restore) still thin vs unit count
 - Windows: best-effort TTY reclaim; clipboard via PowerShell `Get-Clipboard` / `Set-Clipboard`

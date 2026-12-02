@@ -62,6 +62,21 @@ jobs:
             | tee update.log
           grep -E '^lexn [0-9.]+ is available \(running 0\.1\.0\)' update.log
 
+  msrv:
+    name: Rust 1.90 minimum
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: 1.90.0
+      - run: cargo check --workspace --all-targets --locked
+      - run: cargo check --workspace --all-targets --locked --no-default-features --features lexicon-neo/mini
+      - run: python3 scripts/flatten-for-crates-io.py . /tmp/lexn-msrv-package
+      - run: cargo generate-lockfile --manifest-path /tmp/lexn-msrv-package/Cargo.toml
+      - run: cargo check --manifest-path /tmp/lexn-msrv-package/Cargo.toml --locked
+      - run: cargo check --manifest-path /tmp/lexn-msrv-package/Cargo.toml --locked --no-default-features --features mini --bin lexnm
+
   audit:
     runs-on: ubuntu-latest
     steps:

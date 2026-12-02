@@ -309,13 +309,13 @@ impl Scan<'_> {
             let start = self.pos;
             let c = self.at(0);
 
-            if let Some((open, close)) = spec.block_comment {
-                if self.starts(open) {
-                    self.pos += open.len();
-                    self.skip_past(close);
-                    self.emit(start, ThemeToken::Comment);
-                    continue;
-                }
+            if let Some((open, close)) = spec.block_comment
+                && self.starts(open)
+            {
+                self.pos += open.len();
+                self.skip_past(close);
+                self.emit(start, ThemeToken::Comment);
+                continue;
             }
             for prefix in spec.line_comments {
                 // In shells `#` opens a comment only at the start of a word.
@@ -669,15 +669,15 @@ impl Scan<'_> {
                     self.emit(start, ThemeToken::String);
                     continue;
                 }
-            } else if rest.starts_with(b"](") {
-                if let Some(i) = rest.iter().position(|&b| b == b')') {
-                    self.pos = start + 2;
-                    let url = self.pos;
-                    self.pos = start + i;
-                    self.emit(url, ThemeToken::Property);
-                    self.pos += 1;
-                    continue;
-                }
+            } else if rest.starts_with(b"](")
+                && let Some(i) = rest.iter().position(|&b| b == b')')
+            {
+                self.pos = start + 2;
+                let url = self.pos;
+                self.pos = start + i;
+                self.emit(url, ThemeToken::Property);
+                self.pos += 1;
+                continue;
             }
             self.pos += 1;
         }

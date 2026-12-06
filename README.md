@@ -53,7 +53,7 @@ You get a TUI that behaves like a small desktop suite: Lotus menus, F-key layers
 
 The UX lineage is **Lexicon** and **FAR**: dense, fast, menu-driven. **lexn** keeps that muscle memory on a modern Rust stack (rope buffer, atomic saves, tree-sitter, git gutter) without becoming a DOS word processor.
 
-**Current release:** `0.4.1`. See [docs/release.md](docs/release.md) for validation, supported builds and known limitations.
+**Current release:** `0.4.2`. See [docs/release.md](docs/release.md) for validation, supported builds and known limitations.
 
 ## lexnm for Alpine and Docker
 

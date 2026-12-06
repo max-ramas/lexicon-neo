@@ -262,6 +262,19 @@ Release CI (tag `v*`) builds linux (x86_64 + aarch64) / macOS arm64 / Windows �
 | [docs/mini.md](docs/mini.md) | `lexnm`, the small build for Alpine / Docker |
 | [docs/vision.md](docs/vision.md) | Product focus |
 
+## Support the author
+
+Lexicon Neo is developed independently, with no ads and no telemetry. If it is useful to you, you can support its development here:
+
+<div align="center">
+
+[![Boosty](https://img.shields.io/badge/Boosty-support-F15F2C)](https://boosty.to/rmsds/donate)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/maxramas)
+
+</div>
+
+Other contributions matter too: tell others about the project, report a bug, suggest an idea. The same links are in the app: **Help → About**.
+
 ## License
 
 [AGPL-3.0-only](LICENSE) — GNU Affero General Public License v3.0.

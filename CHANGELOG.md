@@ -7,6 +7,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- Support links (Boosty, Ko-fi) in the README and in Help → About
+
 ## [0.4.1] — 2026-12-02
 
 ### Fixed

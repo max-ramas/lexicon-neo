@@ -8,11 +8,13 @@ brew install lexn
 lexn --version
 ```
 
+On Linux the small static build is a second formula: `brew install lexnm` (no macOS build).
+
 ## How updates work
 
 1. Tag `v*` on `lexicon-neo` runs `.github/workflows/release.yml`
-2. End of the release job fires `repository_dispatch` → `homebrew-tap` `update-formula.yml`
-3. That workflow downloads the darwin-arm64 / linux-x86_64 / linux-arm64 archives, hashes them, and patches [`Formula/lexn.rb`](https://github.com/max-ramas/homebrew-tap/blob/main/Formula/lexn.rb)
+2. End of the release job fires one `repository_dispatch` per formula (`lexn`, `lexnm`) → `homebrew-tap` `update-formula.yml`
+3. That workflow downloads the archives named after the formula (`lexn`: darwin-arm64 / linux-x86_64 / linux-arm64; `lexnm`: the two Linux musl ones), hashes them, and patches [`Formula/lexn.rb`](https://github.com/max-ramas/homebrew-tap/blob/main/Formula/lexn.rb) or `Formula/lexnm.rb`
 
 Requires secret `TAP_DISPATCH_TOKEN` on the product repo (classic PAT with `repo` scope; same token as other RMS products).
 

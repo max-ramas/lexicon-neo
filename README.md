@@ -226,6 +226,7 @@ cargo binstall lexicon-neo
 # Homebrew (shared RMS tap)
 brew tap max-ramas/tap
 brew install lexn
+# brew install lexnm   # Linux only: the small static build
 
 # From a clone
 cargo install --path crates/lexn --force

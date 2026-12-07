@@ -526,13 +526,15 @@ jobs:
             echo "::warning::TAP_DISPATCH_TOKEN not set; skipping Homebrew tap notify"
             exit 0
           fi
-          gh api repos/max-ramas/homebrew-tap/dispatches \
-            -f event_type=new-release \
-            -f "client_payload[repo]=max-ramas/lexicon-neo" \
-            -f "client_payload[formula]=lexn" \
-            -f "client_payload[bin_name]=lexn" \
-            -f "client_payload[tag]=${{ needs.plan.outputs.release_tag }}" \
-            -f "client_payload[version]=${{ needs.plan.outputs.version }}"
+          for formula in lexn lexnm; do
+            gh api repos/max-ramas/homebrew-tap/dispatches \
+              -f event_type=new-release \
+              -f "client_payload[repo]=max-ramas/lexicon-neo" \
+              -f "client_payload[formula]=$formula" \
+              -f "client_payload[bin_name]=$formula" \
+              -f "client_payload[tag]=${{ needs.plan.outputs.release_tag }}" \
+              -f "client_payload[version]=${{ needs.plan.outputs.version }}"
+          done
 
   publish-crates:
     name: Publish to crates.io

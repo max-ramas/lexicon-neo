@@ -571,7 +571,7 @@ dependencies = [
 
 [[package]]
 name = "lexicon-neo"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -593,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "lexn-core"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "ropey",
  "unicode-width 0.2.0",
@@ -601,7 +601,7 @@ dependencies = [
 
 [[package]]
 name = "lexn-highlight"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -626,11 +626,11 @@ dependencies = [
 
 [[package]]
 name = "lexn-i18n"
-version = "0.4.2"
+version = "0.4.3"
 
 [[package]]
 name = "lexn-io"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "encoding_rs",
  "lexn-core",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "lexn-tui"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "crossterm",
  "lexn-core",

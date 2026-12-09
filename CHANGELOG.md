@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.3] — 2026-12-09
+
+### Security
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650)
+
+### Added
+- `lexnm` is in the Homebrew tap for Linux: `brew install max-ramas/tap/lexnm`
+
 ## [0.4.2] — 2026-12-06
 
 ### Added

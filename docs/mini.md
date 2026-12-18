@@ -48,6 +48,13 @@ latest release fetched from the update center. The binary needs no packages (the
 diff use `git` when it is installed). Run it with a
 terminal: `docker run -it … lexnm file`.
 
+## Install from crates.io
+
+```bash
+cargo install lexicon-neo --locked --target x86_64-unknown-linux-musl \
+  --profile mini --no-default-features --features mini --bin lexnm
+```
+
 ## Build
 
 ```bash

@@ -12,3 +12,4 @@ publish = false
 
 [dependencies]
 ropey = { workspace = true }
+unicode-width = { workspace = true }

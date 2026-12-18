@@ -16,13 +16,15 @@ use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
-use lexn_core::{Document, Pocket};
+use lexn_core::{
+    BoxPen, Direction, Document, Pocket, TableOp, TableOutcome, char_cells, col_at_cell,
+};
 use lexn_highlight::{BuiltinTheme, Highlighter, StyleCell, TextEdit, Theme, create_highlighter};
 use lexn_i18n::{Catalog, Lang};
 use lexn_io::{self as lio};
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction as Axis, Layout, Rect};
 use ratatui::widgets::Clear;
 
 use crate::action::Action;
@@ -47,13 +49,24 @@ use crate::markup_chord::{self, MarkupContext};
 use crate::md_preview::{self, RichLine};
 use crate::menu::{
     BufferMenuItem, LotusMenu, MenuBar, MenuChecks, MenuDropdown, MenuEntry, WINDOW_MENU_IDX,
-    dropdown_rect, menu_entries, menu_title_hit_ranges,
+    close_button_range, dropdown_rect, menu_entries, menu_title_hit_ranges,
 };
 use crate::recovery::Recovery;
 use crate::session::Session;
-use crate::soft_wrap::{build_visual_rows, visual_row_index};
+use crate::soft_wrap::{build_visual_rows, line_display, visual_row_index};
+use crate::symbols::{SymbolPicker, SymbolView};
 use crate::widgets::{EditorView, FKeyBar, StatusBar};
 use crate::wiki_panel::{WikiPanel, WikiPanelView};
+
+/// Screen cells taken by chars `from..to` of a line.
+fn cells_between(doc: &Document, line: usize, from: usize, to: usize) -> usize {
+    line_display(doc, line)
+        .chars()
+        .skip(from)
+        .take(to.saturating_sub(from))
+        .map(char_cells)
+        .sum()
+}
 
 /// Event-loop control (not a keymap action).
 pub enum LoopControl {
@@ -84,8 +97,11 @@ pub struct App {
     pub dialog: Dialog,
     pub grep: GrepOverlay,
     pub wiki: WikiPanel,
+    symbols: SymbolPicker,
     /// After Save-as from quit-confirm, exit if save succeeded.
     pub quit_after_save: bool,
+    /// Close the active document once the save in progress has written it.
+    close_after_save: bool,
     /// F-bar layer from held modifiers / Ctrl+K wait.
     pub hint_layer: ModifierLayer,
     pub ctrlk_pending: bool,
@@ -173,7 +189,9 @@ impl App {
             dialog: Dialog::default(),
             grep: GrepOverlay::default(),
             wiki: WikiPanel::default(),
+            symbols: SymbolPicker::default(),
             quit_after_save: false,
+            close_after_save: false,
             hint_layer: ModifierLayer::None,
             ctrlk_pending: false,
             select_armed: false,
@@ -218,7 +236,12 @@ impl App {
     fn refresh_md_rich_cache(&mut self) {
         if self.md_render_view && self.doc_is_markdown() {
             let src = self.doc().rope.to_string();
-            self.md_rich_cache = md_preview::render_markdown(&src, 8_000);
+            // One cell of left margin; before the first frame the width is unknown.
+            let width = match self.layout_editor.width {
+                0 => md_preview::DEFAULT_WIDTH,
+                w => usize::from(w) - 1,
+            };
+            self.md_rich_cache = md_preview::render_markdown_at(&src, 8_000, width);
         } else {
             self.md_rich_cache.clear();
         }
@@ -297,6 +320,7 @@ impl App {
         self.grep.close();
         self.diff.close();
         self.menu.close();
+        self.symbols.close();
         if self.explorer.open {
             self.explorer.close();
         }
@@ -370,13 +394,12 @@ impl App {
         if let Some((_, path)) = Session::list_user_themes()
             .into_iter()
             .find(|(n, _)| n == id)
+            && let Ok(theme) = Theme::load_file(&path)
         {
-            if let Ok(theme) = Theme::load_file(&path) {
-                self.theme_id = theme.name.clone();
-                self.theme = theme;
-                self.status_message = format!("theme: {}", self.theme_id);
-                return;
-            }
+            self.theme_id = theme.name.clone();
+            self.theme = theme;
+            self.status_message = format!("theme: {}", self.theme_id);
+            return;
         }
         self.status_message = format!("unknown theme: {id}");
     }
@@ -520,19 +543,24 @@ impl App {
         );
     }
 
+    /// File name of buffer `index`, or the untitled mark.
+    fn doc_title(&self, index: usize) -> String {
+        self.docs[index]
+            .path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .map(str::to_string)
+            .unwrap_or_else(|| "[new]".into())
+    }
+
     fn buffer_menu_items(&self) -> Vec<BufferMenuItem> {
         self.docs
             .iter()
             .enumerate()
             .map(|(i, doc)| BufferMenuItem {
                 doc_idx: i,
-                title: doc
-                    .path
-                    .as_ref()
-                    .and_then(|p| p.file_name())
-                    .and_then(|n| n.to_str())
-                    .map(str::to_string)
-                    .unwrap_or_else(|| "[new]".into()),
+                title: self.doc_title(i),
                 active: i == self.active,
                 dirty: doc.dirty,
             })
@@ -561,7 +589,7 @@ impl App {
     /// Quit path: confirm if dirty, else exit.
     fn request_quit(&mut self) -> LoopControl {
         if self.any_dirty() {
-            self.quit_after_save = false;
+            self.abort_after_save();
             self.menu.close();
             self.help.close();
             self.explorer.close();
@@ -584,10 +612,10 @@ impl App {
         if self.explorer.open {
             return self.explorer.root().to_path_buf();
         }
-        if let Some(parent) = self.doc().path.as_ref().and_then(|p| p.parent()) {
-            if !parent.as_os_str().is_empty() {
-                return parent.to_path_buf();
-            }
+        if let Some(parent) = self.doc().path.as_ref().and_then(|p| p.parent())
+            && !parent.as_os_str().is_empty()
+        {
+            return parent.to_path_buf();
         }
         std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
     }
@@ -651,16 +679,14 @@ impl App {
             self.highlighter = create_highlighter(&lang, true);
         }
         let pending = self.doc_mut().take_pending_edit();
-        if !mismatch {
-            if let Some(edit) = pending {
-                self.highlighter.on_edit(TextEdit {
-                    start_byte: edit.start_byte,
-                    old_end_byte: edit.old_end_byte,
-                    new_end_byte: edit.new_end_byte,
-                    new_text: &edit.new_text,
-                });
-                return;
-            }
+        if !mismatch && let Some(edit) = pending {
+            self.highlighter.on_edit(TextEdit {
+                start_byte: edit.start_byte,
+                old_end_byte: edit.old_end_byte,
+                new_end_byte: edit.new_end_byte,
+                new_text: &edit.new_text,
+            });
+            return;
         }
         let text = self.doc().rope.to_string();
         self.highlighter.set_text(&text);
@@ -735,17 +761,18 @@ impl App {
         } else if vrow >= self.scroll_y + view_h {
             self.scroll_y = vrow + 1 - view_h;
         }
-        // Horizontal follow when wrap is off (scrolloff = 2).
-        if soft {
-            self.scroll_x = 0;
-        } else {
+        // Horizontal follow for rows that pan (scrolloff = 2).
+        if rows.get(vrow).is_some_and(|r| r.pan) {
             const OFF: usize = 2;
             let width = tw.max(OFF * 2 + 1);
-            if col < self.scroll_x + OFF {
-                self.scroll_x = col.saturating_sub(OFF);
-            } else if col + OFF >= self.scroll_x + width {
-                self.scroll_x = col + OFF + 1 - width;
+            let cell = cells_between(self.doc(), line, 0, col);
+            if cell < self.scroll_x + OFF {
+                self.scroll_x = cell.saturating_sub(OFF);
+            } else if cell + OFF >= self.scroll_x + width {
+                self.scroll_x = cell + OFF + 1 - width;
             }
+        } else {
+            self.scroll_x = 0;
         }
     }
 
@@ -766,6 +793,9 @@ impl App {
         }
         if self.dialog.open {
             return self.handle_dialog_key(key);
+        }
+        if self.symbols.open {
+            return self.handle_symbol_key(key);
         }
         if self.wiki.open {
             return self.handle_wiki_key(key);
@@ -798,43 +828,104 @@ impl App {
             }
         }
 
-        match action {
-            Some(a) => {
-                let structural = a.is_editing()
-                    || matches!(
-                        a,
-                        Action::Undo
-                            | Action::Redo
-                            | Action::PocketCut
-                            | Action::PocketPaste
-                            | Action::PocketPasteLinear
-                            | Action::PocketPasteRect
-                            | Action::ShiftBlockLeft
-                            | Action::ShiftBlockRight
-                            | Action::InsertBoxH
-                            | Action::InsertBoxV
-                    );
-                let format_edit = a.is_format_edit();
-                // Typing / pocket / undo leave rendered MD view → source.
-                // Format/markup keep the preview and refresh the rich cache below.
-                if self.md_render_view && structural {
-                    self.md_render_view = false;
-                    self.md_rich_cache.clear();
-                    self.doc_mut().view_md_render = false;
-                }
-                if self.macros.recording {
-                    self.macros.push(&a);
-                }
-                let ctrl = self.dispatch(a);
-                if structural || format_edit {
-                    self.sync_highlighter();
-                }
-                if self.md_render_view {
-                    self.refresh_md_rich_cache();
-                }
-                ctrl
-            }
+        match action.map(|a| self.box_pen_action(a)) {
+            Some(a) => self.run_editor_action(a),
             None => LoopControl::Continue,
+        }
+    }
+
+    /// Run an action on the buffer: view switching, macros, highlighting.
+    fn run_editor_action(&mut self, a: Action) -> LoopControl {
+        let drawing =
+            matches!(a, Action::DrawBox(..) | Action::EraseBox(_)) && self.doc().box_draw_mode;
+        let structural = a.is_editing()
+            || matches!(
+                a,
+                Action::Undo
+                    | Action::Redo
+                    | Action::PocketCut
+                    | Action::PocketPaste
+                    | Action::PocketPasteLinear
+                    | Action::PocketPasteRect
+                    | Action::ShiftBlockLeft
+                    | Action::ShiftBlockRight
+                    | Action::InsertBoxH
+                    | Action::InsertBoxV
+            )
+            || a.is_table_edit()
+            || drawing;
+        let format_edit = a.is_format_edit();
+        // Typing / pocket / undo leave rendered MD view → source.
+        // Format/markup keep the preview and refresh the rich cache below.
+        if self.md_render_view && structural {
+            self.md_render_view = false;
+            self.md_rich_cache.clear();
+            self.doc_mut().view_md_render = false;
+        }
+        // Closing asks questions, so it is not something to replay.
+        if self.macros.recording && a != Action::CloseDocument {
+            self.macros.push(&a);
+        }
+        let ctrl = self.dispatch(a);
+        if structural || format_edit {
+            self.sync_highlighter();
+        }
+        if self.md_render_view {
+            self.refresh_md_rich_cache();
+        }
+        ctrl
+    }
+
+    fn handle_symbol_key(&mut self, key: KeyEvent) -> LoopControl {
+        match key.code {
+            KeyCode::Esc => self.symbols.close(),
+            KeyCode::Up => self.symbols.move_by(-1),
+            KeyCode::Down => self.symbols.move_by(1),
+            KeyCode::PageUp => self.symbols.move_by(-10),
+            KeyCode::PageDown => self.symbols.move_by(10),
+            KeyCode::Enter => return self.insert_symbol(),
+            KeyCode::Backspace => self.symbols.erase(),
+            KeyCode::Char(c)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
+                self.symbols.type_char(c);
+            }
+            _ => {}
+        }
+        LoopControl::Continue
+    }
+
+    fn insert_symbol(&mut self) -> LoopControl {
+        let Some(symbol) = self.symbols.selected() else {
+            return LoopControl::Continue;
+        };
+        self.symbols.close();
+        self.run_editor_action(Action::InsertText(symbol.glyph.to_string()))
+    }
+
+    /// In box-drawing mode Tab picks the pen, and with the pen down the plain
+    /// arrows draw or erase.
+    fn box_pen_action(&self, action: Action) -> Action {
+        let doc = self.doc();
+        if !doc.box_draw_mode {
+            return action;
+        }
+        let direction = match action {
+            Action::InsertTab => return Action::CycleBoxPen,
+            Action::MoveUp => Direction::Up,
+            Action::MoveRight => Direction::Right,
+            Action::MoveDown => Direction::Down,
+            Action::MoveLeft => Direction::Left,
+            _ => return action,
+        };
+        match doc.box_pen {
+            _ if self.md_render_view || self.select_armed => action,
+            BoxPen::Up => action,
+            BoxPen::Single => Action::DrawBox(direction, false),
+            BoxPen::Double => Action::DrawBox(direction, true),
+            BoxPen::Eraser => Action::EraseBox(direction),
         }
     }
 
@@ -855,19 +946,13 @@ impl App {
     }
 
     fn handle_dialog_key(&mut self, key: KeyEvent) -> LoopControl {
-        let pending_quit_flow = self.quit_after_save
-            || self.dialog.kind == Some(DialogKind::QuitConfirm)
-            || self.dialog.kind == Some(DialogKind::SaveAs)
-            || self.dialog.kind == Some(DialogKind::Chmod);
         if let Some(submit) = self.dialog.handle_key(key) {
             return self.apply_dialog_submit(submit);
         }
-        // Esc cancelled quit / save-as-from-quit — stay in editor.
+        // Esc cancelled a question: nothing waits for it any more.
         if !self.dialog.open {
             self.pending = None;
-            if pending_quit_flow {
-                self.quit_after_save = false;
-            }
+            self.abort_after_save();
         }
         LoopControl::Continue
     }
@@ -878,10 +963,10 @@ impl App {
         match self.dialog.kind {
             Some(DialogKind::PickList) => {
                 if let Some(idx) = pick_list_item_at(area, &self.dialog, col, row) {
-                    if let Some(submit) = self.dialog.pick_click(idx) {
-                        if matches!(self.apply_dialog_submit(submit), LoopControl::Quit) {
-                            self.quit_requested = true;
-                        }
+                    if let Some(submit) = self.dialog.pick_click(idx)
+                        && matches!(self.apply_dialog_submit(submit), LoopControl::Quit)
+                    {
+                        self.quit_requested = true;
                     }
                 } else {
                     // Click outside the list frame → cancel (Esc).
@@ -904,7 +989,13 @@ impl App {
     fn cancel_dialog(&mut self) {
         self.dialog.close();
         self.pending = None;
+        self.abort_after_save();
+    }
+
+    /// Forget that quitting or closing was waiting for a save.
+    fn abort_after_save(&mut self) {
         self.quit_after_save = false;
+        self.close_after_save = false;
     }
 
     fn handle_wiki_key(&mut self, key: KeyEvent) -> LoopControl {
@@ -1058,6 +1149,7 @@ impl App {
             DialogKind::SaveAs => {
                 let path = PathBuf::from(submit.input.trim());
                 if path.as_os_str().is_empty() {
+                    self.abort_after_save();
                     self.status_message = self.catalog.t("dialog.empty").into();
                     return LoopControl::Continue;
                 }
@@ -1427,13 +1519,13 @@ impl App {
                     return LoopControl::Continue;
                 }
                 KeyCode::Enter => {
-                    if let Some(c) = self.explorer.open_confirm.take() {
-                        if c.focus_yes {
-                            self.open_path(c.path);
-                            self.explorer.close();
-                        }
-                        // No → dismiss, keep browsing
+                    if let Some(c) = self.explorer.open_confirm.take()
+                        && c.focus_yes
+                    {
+                        self.open_path(c.path);
+                        self.explorer.close();
                     }
+                    // No → dismiss, keep browsing
                     return LoopControl::Continue;
                 }
                 KeyCode::Up => {
@@ -1784,6 +1876,7 @@ impl App {
             hex: self.hex_mode,
             soft_wrap: self.user_config.soft_wrap,
             block_rect: self.doc().block_mode.kind == lexn_core::SelectionKind::Rect,
+            box_draw: self.doc().box_draw_mode,
             macro_rec: self.macros.recording,
         }
     }
@@ -1850,6 +1943,7 @@ impl App {
     fn dispatch_menu_item(&mut self, item: &str) -> LoopControl {
         let action = match item {
             "menu.item.quit" => Action::Quit,
+            "menu.item.close" => Action::CloseDocument,
             "menu.item.save" => Action::Save,
             "menu.item.save_as" => Action::SaveAs,
             "menu.item.encoding" => Action::PickEncoding,
@@ -1868,8 +1962,15 @@ impl App {
             "menu.item.goto" => Action::GotoLine,
             "menu.item.grep" => Action::ProjectGrep,
             "menu.item.wikilink" => Action::FollowWikilink,
+            "menu.item.symbols" => Action::PickSymbol,
             "menu.item.wiki_panel" => Action::ToggleWikiPanel,
+            "menu.item.table_align" => Action::TableAlign,
+            "menu.item.table_row" => Action::TableInsertRow,
+            "menu.item.table_col" => Action::TableInsertColumn,
+            "menu.item.table_row_del" => Action::TableDeleteRow,
+            "menu.item.table_col_del" => Action::TableDeleteColumn,
             "menu.item.block_mode" => Action::ToggleBlockMode,
+            "menu.item.box_draw" => Action::ToggleBoxDraw,
             "menu.item.bold" => Action::MarkupBold,
             "menu.item.italic" => Action::MarkupItalic,
             "menu.item.underline" => Action::MarkupUnderline,
@@ -1906,7 +2007,11 @@ impl App {
     pub fn dispatch(&mut self, action: Action) -> LoopControl {
         match action {
             Action::Quit => return self.request_quit(),
-            Action::Save => self.save(),
+            Action::Save => {
+                self.abort_after_save();
+                self.save();
+            }
+            Action::CloseDocument => self.request_close(),
             Action::ChmodAttr => self.open_chmod_dialog(),
             Action::ToggleExecute => self.toggle_execute_target(),
             Action::Undo => self.doc_mut().undo(),
@@ -2072,14 +2177,38 @@ impl App {
             Action::InsertBoxV => {
                 self.doc_mut().insert_box_stroke(lexn_core::BoxStroke::V);
             }
+            Action::InsertText(text) => {
+                self.select_armed = false;
+                self.doc_mut().insert(&text);
+            }
+            Action::PickSymbol => {
+                self.menu.close();
+                self.symbols.open();
+                self.status_message = self.catalog.t("symbols.title").into();
+            }
             Action::InsertNewline => {
                 self.select_armed = false;
                 self.doc_mut().insert("\n");
             }
             Action::InsertTab => {
                 self.select_armed = false;
-                self.doc_mut().insert("    ");
+                // In a Markdown table Tab walks the cells.
+                let plain_caret =
+                    self.doc().extra_cursors.is_empty() && !self.markup_context().has_sel;
+                if !plain_caret
+                    || self.doc_mut().edit_table(TableOp::NextCell) == TableOutcome::NoTable
+                {
+                    self.doc_mut().insert("    ");
+                }
             }
+            Action::TablePrevCell => {
+                self.doc_mut().edit_table(TableOp::PrevCell);
+            }
+            Action::TableAlign => self.table_command(TableOp::Align),
+            Action::TableInsertRow => self.table_command(TableOp::InsertRow),
+            Action::TableDeleteRow => self.table_command(TableOp::DeleteRow),
+            Action::TableInsertColumn => self.table_command(TableOp::InsertColumn),
+            Action::TableDeleteColumn => self.table_command(TableOp::DeleteColumn),
             Action::Backspace => {
                 self.select_armed = false;
                 self.doc_mut().backspace();
@@ -2091,12 +2220,11 @@ impl App {
             Action::ToggleSyntax => {
                 // If language was never detected (unknown ext / toggled before open),
                 // retry from path so HL can actually attach.
-                if self.doc().language.is_empty() {
-                    if let Some(path) = self.doc().path.clone() {
-                        if let Some(lang) = lio::detect_language(&path) {
-                            self.doc_mut().language = lang;
-                        }
-                    }
+                if self.doc().language.is_empty()
+                    && let Some(path) = self.doc().path.clone()
+                    && let Some(lang) = lio::detect_language(&path)
+                {
+                    self.doc_mut().language = lang;
                 }
                 let doc = self.doc_mut();
                 doc.syntax_enabled = !doc.syntax_enabled;
@@ -2126,16 +2254,40 @@ impl App {
                 );
             }
             Action::ToggleBoxDraw => {
+                self.menu.close();
                 let doc = self.doc_mut();
                 doc.box_draw_mode = !doc.box_draw_mode;
-                self.status_message = format!(
-                    "box-draw {}",
-                    if doc.box_draw_mode {
-                        "on (-|+/)"
-                    } else {
-                        "off"
-                    }
-                );
+                doc.box_pen = BoxPen::Up;
+                let key = if doc.box_draw_mode {
+                    "status.box_on"
+                } else {
+                    "status.box_off"
+                };
+                self.status_message = self.catalog.t(key).into();
+            }
+            Action::CycleBoxPen => {
+                let doc = self.doc_mut();
+                doc.box_pen = doc.box_pen.next();
+                let key = match doc.box_pen {
+                    BoxPen::Up => "status.pen_up",
+                    BoxPen::Single => "status.pen_single",
+                    BoxPen::Double => "status.pen_double",
+                    BoxPen::Eraser => "status.pen_eraser",
+                };
+                self.status_message = self.catalog.t(key).into();
+            }
+            Action::DrawBox(direction, double) => {
+                if self.doc().box_draw_mode {
+                    self.select_armed = false;
+                    self.doc_mut().draw_box_line(direction, double);
+                } else {
+                    self.status_message = self.catalog.t("status.box_hint").into();
+                }
+            }
+            Action::EraseBox(direction) => {
+                if self.doc().box_draw_mode {
+                    self.doc_mut().erase_box_cell(direction);
+                }
             }
             Action::PocketCopy => self.pocket_copy(false),
             Action::PocketCut => self.pocket_copy(true),
@@ -2212,6 +2364,7 @@ impl App {
                 return LoopControl::SuspendShell;
             }
             Action::SaveAs => {
+                self.abort_after_save();
                 self.menu.close();
                 self.dialog.open_kind(DialogKind::SaveAs);
                 if let Some(p) = self.doc().path.clone() {
@@ -2263,6 +2416,25 @@ impl App {
             | Action::MenuActivate => {}
         }
         LoopControl::Continue
+    }
+
+    /// A table command from a key or the menu: say why nothing happened.
+    fn table_command(&mut self, op: TableOp) {
+        self.menu.close();
+        self.select_armed = false;
+        // From the menu the Markdown view may still be on: show what changed.
+        if self.md_render_view {
+            self.md_render_view = false;
+            self.md_rich_cache.clear();
+            self.doc_mut().view_md_render = false;
+        }
+        let message = match self.doc_mut().edit_table(op) {
+            TableOutcome::Done => "",
+            TableOutcome::NoTable => self.catalog.t("status.no_table"),
+            TableOutcome::Refused => self.catalog.t("status.table_keep"),
+        };
+        self.status_message = message.into();
+        self.sync_highlighter();
     }
 
     fn follow_wikilink(&mut self) {
@@ -2535,6 +2707,10 @@ impl App {
     }
 
     fn mouse_scroll(&mut self, delta: isize) {
+        if self.symbols.open {
+            self.symbols.move_by(delta);
+            return;
+        }
         if self.help.open {
             self.help.scroll_by(delta);
             return;
@@ -2634,6 +2810,19 @@ impl App {
         }
         // Menu bar strip always wins (even over an open dropdown).
         if point_in_rect(col, row, self.layout_menu) {
+            // A question left behind would be answered for another document.
+            if self.dialog.open {
+                self.cancel_dialog();
+            }
+            self.symbols.close();
+            let close =
+                close_button_range(&self.catalog, self.layout_menu.x, self.layout_menu.width);
+            if close.is_some_and(|(x0, x1)| col >= x0 && col < x1) {
+                self.menu.close();
+                self.help.close();
+                self.dispatch(Action::CloseDocument);
+                return;
+            }
             let ranges =
                 menu_title_hit_ranges(&self.catalog, self.layout_menu.x, self.layout_menu.width);
             let idx = ranges
@@ -2677,6 +2866,16 @@ impl App {
             self.handle_dialog_click(col, row);
             return;
         }
+        if self.symbols.open {
+            // A click picks a row; outside the frame it closes the list.
+            if let Some(index) = self.symbols.item_at(self.layout_editor, col, row) {
+                self.symbols.cursor = index;
+                self.insert_symbol();
+            } else if !point_in_rect(col, row, SymbolPicker::rect(self.layout_editor)) {
+                self.symbols.close();
+            }
+            return;
+        }
         if self.wiki.open || self.grep.open || self.diff.open {
             return;
         }
@@ -2694,6 +2893,9 @@ impl App {
     }
 
     fn mouse_drag(&mut self, col: u16, row: u16) {
+        if self.symbols.open {
+            return;
+        }
         if self.dragging_split && self.explorer.open {
             let area = self.layout_editor;
             let width = area.width.max(1) as f32;
@@ -2721,12 +2923,17 @@ impl App {
         let rows = build_visual_rows(self.doc(), tw.max(1), soft);
         let vidx = self.scroll_y + row_off;
         let (line, char_col) = if let Some(vr) = rows.get(vidx) {
-            let c = if soft {
-                vr.start_col + col_off
-            } else {
+            let cell = if vr.pan {
                 self.scroll_x + col_off
+            } else {
+                col_off
             };
-            (vr.line, c.min(vr.end_col.max(vr.start_col)))
+            let text = line_display(self.doc(), vr.line);
+            let row = text
+                .chars()
+                .skip(vr.start_col)
+                .take(vr.end_col.saturating_sub(vr.start_col));
+            (vr.line, vr.start_col + col_at_cell(row, cell))
         } else {
             (self.scroll_y + row_off, col_off)
         };
@@ -2821,7 +3028,7 @@ impl App {
     pub fn draw(&mut self, frame: &mut ratatui::Frame<'_>) {
         let area = frame.area();
         let chunks = Layout::default()
-            .direction(Direction::Vertical)
+            .direction(Axis::Vertical)
             .constraints([
                 Constraint::Length(1), // menu bar
                 Constraint::Min(1),    // editor
@@ -2966,6 +3173,15 @@ impl App {
         );
 
         frame.render_widget(
+            SymbolView {
+                picker: &self.symbols,
+                theme: &self.theme,
+                catalog: &self.catalog,
+            },
+            chunks[1],
+        );
+
+        frame.render_widget(
             HelpView {
                 help: &self.help,
                 theme: &self.theme,
@@ -2981,6 +3197,7 @@ impl App {
             || self.grep.open
             || self.wiki.open
             || self.diff.open
+            || self.symbols.open
             || self.md_render_view
             || self.hex_mode;
         if !modal {
@@ -2990,11 +3207,12 @@ impl App {
             let rows = build_visual_rows(self.doc(), tw.max(1), self.user_config.soft_wrap);
             let vrow = visual_row_index(&rows, line, col);
             let cursor_y = chunks[1].y + (vrow.saturating_sub(self.scroll_y)) as u16;
-            let col_in_row = if self.user_config.soft_wrap {
-                let start = rows.get(vrow).map(|r| r.start_col).unwrap_or(0);
-                col.saturating_sub(start)
-            } else {
-                col.saturating_sub(self.scroll_x)
+            let col_in_row = match rows.get(vrow) {
+                Some(r) if r.pan => {
+                    cells_between(self.doc(), line, 0, col).saturating_sub(self.scroll_x)
+                }
+                Some(r) => cells_between(self.doc(), line, r.start_col, col),
+                None => col,
             };
             let cursor_x = chunks[1].x + gw + col_in_row as u16;
             if cursor_y < chunks[1].bottom() && cursor_x < chunks[1].right() {
@@ -3275,3 +3493,10 @@ mod quit_flow_tests {
         let _ = std::fs::remove_file(&path);
     }
 }
+
+#[cfg(test)]
+mod box_tests;
+#[cfg(test)]
+mod close_tests;
+#[cfg(test)]
+mod symbol_tests;

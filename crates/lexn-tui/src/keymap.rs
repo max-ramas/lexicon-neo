@@ -1,6 +1,7 @@
 //! Unified keymap: Lexicon F/Alt/Ctrl+K + modern Ctrl chords → [`Action`].
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use lexn_core::Direction;
 
 use crate::action::Action;
 use crate::config::KeymapProfile;
@@ -96,6 +97,11 @@ impl Keymap {
         // --- modern Ctrl-* (always available) ---
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('q'), Action::Quit);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('s'), Action::Save);
+        self.bind(
+            KeyModifiers::CONTROL,
+            KeyCode::Char('w'),
+            Action::CloseDocument,
+        );
         // Undo/Redo: Ctrl/Cmd+Z; Redo also Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z.
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('z'), Action::Undo);
         self.bind(KeyModifiers::CONTROL, KeyCode::Char('y'), Action::Redo);
@@ -246,6 +252,20 @@ impl Keymap {
         );
 
         // Movement / edit
+        // Box drawing: Alt+arrows single, Alt+Shift+arrows double.
+        for (code, direction) in [
+            (KeyCode::Up, Direction::Up),
+            (KeyCode::Right, Direction::Right),
+            (KeyCode::Down, Direction::Down),
+            (KeyCode::Left, Direction::Left),
+        ] {
+            self.bind(KeyModifiers::ALT, code, Action::DrawBox(direction, false));
+            self.bind(
+                KeyModifiers::ALT | KeyModifiers::SHIFT,
+                code,
+                Action::DrawBox(direction, true),
+            );
+        }
         self.bind(KeyModifiers::NONE, KeyCode::Left, Action::MoveLeft);
         self.bind(KeyModifiers::NONE, KeyCode::Right, Action::MoveRight);
         self.bind(KeyModifiers::NONE, KeyCode::Up, Action::MoveUp);
@@ -264,6 +284,9 @@ impl Keymap {
         );
         self.bind(KeyModifiers::NONE, KeyCode::Enter, Action::InsertNewline);
         self.bind(KeyModifiers::NONE, KeyCode::Tab, Action::InsertTab);
+        // Terminals report Shift+Tab as BackTab, with or without the Shift bit.
+        self.bind(KeyModifiers::SHIFT, KeyCode::BackTab, Action::TablePrevCell);
+        self.bind(KeyModifiers::NONE, KeyCode::BackTab, Action::TablePrevCell);
         self.bind(KeyModifiers::NONE, KeyCode::Backspace, Action::Backspace);
         self.bind(KeyModifiers::NONE, KeyCode::Delete, Action::Delete);
     }
@@ -339,6 +362,16 @@ impl Keymap {
 
     fn bind_ctrlk(&mut self) {
         self.ctrlk.push((KeyCode::Char('s'), Action::Save));
+        self.ctrlk.push((KeyCode::Tab, Action::TableAlign));
+        // `;` and `:` are the same key; either works.
+        self.ctrlk.push((KeyCode::Char(';'), Action::PickSymbol));
+        self.ctrlk.push((KeyCode::Char(':'), Action::PickSymbol));
+        self.ctrlk.push((KeyCode::Down, Action::TableInsertRow));
+        self.ctrlk.push((KeyCode::Right, Action::TableInsertColumn));
+        self.ctrlk
+            .push((KeyCode::Backspace, Action::TableDeleteRow));
+        self.ctrlk
+            .push((KeyCode::Delete, Action::TableDeleteColumn));
         self.ctrlk.push((KeyCode::Char('q'), Action::Quit));
         self.ctrlk.push((KeyCode::Char('g'), Action::ToggleGutter));
         self.ctrlk.push((KeyCode::Char('t'), Action::PickTheme));

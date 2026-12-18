@@ -29,7 +29,7 @@ on:
         type: boolean
 
 concurrency:
-  group: release-${{ github.workflow }}-${{ github.ref }}-${{ inputs.release_tag || github.ref_name }}
+  group: release-${{ github.repository }}-${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -118,6 +118,12 @@ jobs:
               fh.write(f"release_tag={release_tag}\n")
               fh.write(f"version={version}\n")
           PY
+
+      - name: Refuse an existing release before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.select.outputs.release_tag }}
+        run: python3 scripts/check-release-available.py "$RELEASE_TAG"
 
       - name: Verify Cargo version matches release tag
         shell: bash
@@ -422,6 +428,12 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.release_tag }}
 
+      - name: Refuse an existing release before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: python3 scripts/check-release-available.py "$RELEASE_TAG"
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
@@ -514,13 +526,15 @@ jobs:
             echo "::warning::TAP_DISPATCH_TOKEN not set; skipping Homebrew tap notify"
             exit 0
           fi
-          gh api repos/max-ramas/homebrew-tap/dispatches \
-            -f event_type=new-release \
-            -f "client_payload[repo]=max-ramas/lexicon-neo" \
-            -f "client_payload[formula]=lexn" \
-            -f "client_payload[bin_name]=lexn" \
-            -f "client_payload[tag]=${{ needs.plan.outputs.release_tag }}" \
-            -f "client_payload[version]=${{ needs.plan.outputs.version }}"
+          for formula in lexn lexnm; do
+            gh api repos/max-ramas/homebrew-tap/dispatches \
+              -f event_type=new-release \
+              -f "client_payload[repo]=max-ramas/lexicon-neo" \
+              -f "client_payload[formula]=$formula" \
+              -f "client_payload[bin_name]=$formula" \
+              -f "client_payload[tag]=${{ needs.plan.outputs.release_tag }}" \
+              -f "client_payload[version]=${{ needs.plan.outputs.version }}"
+          done
 
   publish-crates:
     name: Publish to crates.io

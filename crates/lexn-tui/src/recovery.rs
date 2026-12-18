@@ -176,11 +176,11 @@ pub fn restore(file: &Path) -> Option<Document> {
     } else {
         Document::from_text(std::str::from_utf8(body).ok()?)
     };
-    if let Some(path) = &header.path {
-        if !is_lex {
-            lexn_io::apply_language_from_path(&mut doc, path);
-            doc.syntax_enabled = !doc.language.is_empty();
-        }
+    if let Some(path) = &header.path
+        && !is_lex
+    {
+        lexn_io::apply_language_from_path(&mut doc, path);
+        doc.syntax_enabled = !doc.language.is_empty();
     }
     doc.path = header.path;
     doc.lex_encoding = LexEncoding::parse(&header.encoding).unwrap_or_default();

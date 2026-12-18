@@ -7,6 +7,42 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.4.3] — 2026-12-09
+
+### Security
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650)
+
+### Added
+- `lexnm` is in the Homebrew tap for Linux: `brew install max-ramas/tap/lexnm`
+
+## [0.4.2] — 2026-12-06
+
+### Added
+- Support links (Boosty, Ko-fi) in the README and in Help → About
+
+## [0.4.1] — 2026-12-02
+
+### Fixed
+- Markdown horizontal rules and table borders use the current theme’s normal text and background colors instead of filled panel-title colors, in both Markdown view and Quick Look
+
+### Changed
+- Minimum Rust version is now 1.90 to match locked dependencies; CI checks full and Mini workspace/package builds on that toolchain
+- Align English/Russian documentation with current behavior and supported builds; remove the obsolete early-beta designation
+- Correct terminal-editor comparisons, keymap details, shell lifecycle, clipboard requirements and recovery/save/search limitations
+
+## [0.4.0] — 2026-12-01
+
+### Added
+- Symbol and emoji picker (`Ctrl+K ;` or the Text menu): search by short names such as `:check` or `:rocket` and insert at the cursor
+- Box drawing with arrows: `Alt+arrows` single and `Alt+Shift+arrows` double lines with automatic corners and junctions, a pen / eraser on `Tab`, and a Block menu item
+- Markdown table editing: `Tab` / `Shift+Tab` between cells, alignment by screen width, insert and delete rows and columns (`Ctrl+K` then `Tab`, `↓`, `→`, `Backspace` or `Delete`; also in the Text menu)
+- Close the active document: `Ctrl+W`, File / Window menu, or `[×]` in the menu bar; unsaved changes are asked about, and the next open document is shown
+
+### Fixed
+- Box drawing (`Ctrl+K O`): plain `-`, `|`, `+` next to a stroke are no longer rewritten, the cursor stays on a character boundary, welded lines keep their arms, and one stroke is one undo step
+- Tables: soft wrap no longer breaks table rows (they pan sideways instead); Markdown view and Quick Look draw them as an aligned grid
+- Emoji, CJK and combining marks take their real width in wrapping, cursor placement, mouse clicks, scrolling and up / down movement; tabs show as a blank cell
+
 ## [0.3.0] — 2026-12-01
 
 ### Added
@@ -95,7 +131,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### License
 - AGPL-3.0-only
 
-[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/max-ramas/lexicon-neo/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.2.0
 [0.1.1]: https://github.com/max-ramas/lexicon-neo/releases/tag/v0.1.1

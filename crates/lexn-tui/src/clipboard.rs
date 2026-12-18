@@ -87,10 +87,10 @@ fn run_stdin_powershell_set(text: &str) -> bool {
         Ok(c) => c,
         Err(_) => return false,
     };
-    if let Some(mut stdin) = child.stdin.take() {
-        if stdin.write_all(text.as_bytes()).is_err() {
-            return false;
-        }
+    if let Some(mut stdin) = child.stdin.take()
+        && stdin.write_all(text.as_bytes()).is_err()
+    {
+        return false;
     }
     child.wait().map(|s| s.success()).unwrap_or(false)
 }
@@ -106,10 +106,10 @@ fn run_stdin(cmd: &str, args: &[&str], text: &str) -> bool {
         Ok(c) => c,
         Err(_) => return false,
     };
-    if let Some(mut stdin) = child.stdin.take() {
-        if stdin.write_all(text.as_bytes()).is_err() {
-            return false;
-        }
+    if let Some(mut stdin) = child.stdin.take()
+        && stdin.write_all(text.as_bytes()).is_err()
+    {
+        return false;
     }
     child.wait().map(|s| s.success()).unwrap_or(false)
 }

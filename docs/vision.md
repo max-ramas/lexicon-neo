@@ -8,11 +8,11 @@ Modern Rust editor with **classic Lexicon UX** (Lotus menus, F-keys, multi-windo
 
 - Rope text + durable markup spans (`.lex` / manual)
 - Ephemeral syntax spans from `Highlighter` (viewport query, full-doc incremental parse)
-- Gutter is screen-only (line numbers now; git-gutter slot later)
+- Gutter is screen-only: line/paragraph numbers and git markers (git compares the saved file with the index)
 
 ## Binary / crates
 
-crates.io: `lexicon-neo` only (bin `lexn`). Workspace: `lexn-core` · `lexn-tui` · `lexn-highlight` · `lexn-io` · `lexn-i18n` (`publish = false`)
+crates.io: `lexicon-neo` only (default binary `lexn`, optional `lexnm` Mini build). Workspace: `lexn-core` · `lexn-tui` · `lexn-highlight` · `lexn-io` · `lexn-i18n` (`publish = false`)
 
 ## Themes
 

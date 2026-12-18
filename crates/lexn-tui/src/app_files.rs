@@ -24,6 +24,8 @@ pub(super) enum Pending {
     Replace(Vec<PathBuf>),
     /// Recovery files left by a session that ended without saving.
     Recover(Vec<PathBuf>),
+    /// The document being closed has unsaved changes.
+    Close,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,17 +70,17 @@ impl App {
             Pending::Overwrite(path) => match answer {
                 "yes" => return self.save_and_continue(path, true),
                 "reload" => {
-                    self.quit_after_save = false;
+                    self.abort_after_save();
                     self.reload_active(None);
                 }
-                _ => self.quit_after_save = false,
+                _ => self.abort_after_save(),
             },
             Pending::SaveEncoding(path) => match LexEncoding::parse(answer) {
                 Some(encoding) => {
                     self.doc_mut().lex_encoding = encoding;
                     return self.save_and_continue(path, false);
                 }
-                None => self.quit_after_save = false,
+                None => self.abort_after_save(),
             },
             Pending::Transfer { op, typed } => match answer {
                 "overwrite" => self.transfer(op, &typed, Some(Existing::Overwrite)),
@@ -99,8 +101,75 @@ impl App {
                 }
                 _ => {}
             },
+            Pending::Close => match answer {
+                "save" => {
+                    self.close_after_save = true;
+                    match self.doc().path.clone() {
+                        Some(path) => return self.save_and_continue(path, false),
+                        None => {
+                            self.dialog.open_kind(DialogKind::SaveAs);
+                            self.status_message = self.catalog.t("status.no_path").into();
+                        }
+                    }
+                }
+                "discard" => self.close_active(),
+                _ => {}
+            },
         }
         LoopControl::Continue
+    }
+
+    // --- closing ---
+
+    /// Close the active document, asking first when it has unsaved changes.
+    pub(super) fn request_close(&mut self) {
+        self.menu.close();
+        self.abort_after_save();
+        if !self.doc().dirty {
+            self.close_active();
+            return;
+        }
+        let items = vec![
+            choice("save", self.catalog.t("confirm.close_save")),
+            choice("discard", self.catalog.t("confirm.close_discard")),
+            choice("cancel", self.catalog.t("confirm.cancel")),
+        ];
+        self.status_message = format!(
+            "{}: {}",
+            self.catalog.t("confirm.close"),
+            self.doc_title(self.active)
+        );
+        self.ask(Pending::Close, "confirm.close", items, 0);
+    }
+
+    /// Drop the active buffer and show the next one (after the last: the first).
+    /// Closing the only buffer leaves an empty one under the file manager.
+    fn close_active(&mut self) {
+        let title = self.doc_title(self.active);
+        let root = self.project_root();
+        self.docs.remove(self.active);
+        let was_last = self.docs.is_empty();
+        if was_last {
+            self.docs.push(Document::new());
+        }
+        if self.active >= self.docs.len() {
+            self.active = 0;
+        }
+        self.select_armed = false;
+        self.scroll_x = 0;
+        self.rebind_highlighter();
+        if let Some(p) = self.doc().path.clone() {
+            self.git.refresh(&p);
+        }
+        self.refresh_git_gutter();
+        self.sync_view_from_doc();
+        if was_last && !self.explorer.open {
+            self.explorer.toggle(root);
+        }
+        self.status_message = format!("{}: {title}", self.catalog.t("status.closed"));
+        // Discarded changes must not come back as a recovery offer.
+        self.snapshot_recovery();
+        self.save_session();
     }
 
     // --- saving ---
@@ -111,8 +180,11 @@ impl App {
             if self.quit_after_save {
                 return self.quit_save_all();
             }
+            if std::mem::take(&mut self.close_after_save) {
+                self.close_active();
+            }
         } else if !self.dialog.open {
-            self.quit_after_save = false;
+            self.abort_after_save();
         }
         LoopControl::Continue
     }

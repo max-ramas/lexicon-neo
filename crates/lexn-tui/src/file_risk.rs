@@ -128,6 +128,8 @@ pub struct PreviewPayload {
     pub body: String,
     /// Styled Markdown render (empty → paint `body` as plain text).
     pub rich: Vec<crate::md_preview::RichLine>,
+    /// Markdown source of `rich`, to lay tables out for the pane width.
+    pub source: Option<String>,
     pub bytes: u64,
     pub reason: Option<OpenWarnReason>,
     pub is_dir: bool,
@@ -145,18 +147,32 @@ impl PreviewPayload {
         }
     }
 
+    /// Rendered Markdown fitted to `width` cells.
+    pub fn rich_at(&self, width: usize) -> Vec<crate::md_preview::RichLine> {
+        match &self.source {
+            Some(src) => crate::md_preview::render_markdown_at(src, 400, width),
+            None => self.rich.clone(),
+        }
+    }
+
     /// Screen rows after soft-wrap at `width` (word-preferring via `wrap_plain`).
     pub fn visual_line_count(&self, width: usize, soft_wrap: bool) -> usize {
         let width = width.max(1);
-        if !soft_wrap {
-            return self.line_count();
-        }
         if !self.rich.is_empty() {
             return self
-                .rich
+                .rich_at(width)
                 .iter()
-                .map(|l| crate::soft_wrap::wrap_plain(&l.plain(), width).len().max(1))
+                .map(|l| {
+                    if !soft_wrap || l.table {
+                        1
+                    } else {
+                        crate::soft_wrap::wrap_plain(&l.plain(), width).len().max(1)
+                    }
+                })
                 .sum();
+        }
+        if !soft_wrap {
+            return self.line_count();
         }
         if self.body.is_empty() {
             return 1;
@@ -361,6 +377,7 @@ pub fn load_preview_with_skip(path: &Path, max_chars: usize, skip_dirs: &[&str])
         return PreviewPayload {
             body: plain,
             rich,
+            source: Some(body),
             bytes,
             reason,
             is_dir: false,
@@ -372,6 +389,7 @@ pub fn load_preview_with_skip(path: &Path, max_chars: usize, skip_dirs: &[&str])
     PreviewPayload {
         body,
         rich: Vec::new(),
+        source: None,
         bytes,
         reason,
         is_dir: false,

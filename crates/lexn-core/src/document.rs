@@ -48,6 +48,8 @@ pub struct Document {
     pub view_scroll_y: usize,
     /// When true, arrow keys with Shift extend selection; drawing mode for box chars.
     pub box_draw_mode: bool,
+    /// What plain arrows do while box drawing.
+    pub box_pen: crate::BoxPen,
     /// Additional carets (primary is `cursor.byte`). Cleared on plain navigation.
     pub extra_cursors: Vec<usize>,
     /// Additional linear/rect selections (multi-select). Primary is `selection`.
@@ -82,6 +84,7 @@ impl Document {
             view_hex: false,
             view_scroll_y: 0,
             box_draw_mode: false,
+            box_pen: crate::BoxPen::default(),
             extra_cursors: Vec::new(),
             extra_selections: Vec::new(),
             pending_edit: None,
@@ -430,12 +433,11 @@ impl Document {
         if at > 0 {
             let prev = text[..at].chars().next_back();
             let cur = text[at..].chars().next();
-            if cur.is_none_or(|c| !is_word(c)) {
-                if let Some(c) = prev {
-                    if is_word(c) {
-                        at -= c.len_utf8();
-                    }
-                }
+            if cur.is_none_or(|c| !is_word(c))
+                && let Some(c) = prev
+                && is_word(c)
+            {
+                at -= c.len_utf8();
             }
         }
         let ch = text[at..].chars().next()?;
@@ -799,6 +801,16 @@ impl Document {
         Some(op)
     }
 
+    /// Replace `start..end` with `text` as one undo step; the cursor follows the text.
+    pub(crate) fn replace_range(&mut self, start: usize, end: usize, text: &str) {
+        let mut ops = Vec::new();
+        ops.extend(self.delete_range_ex(start, end, false));
+        ops.push(self.insert_bytes_at(start, text, false));
+        self.undo.push_group(ops);
+        self.cursor.byte = start + text.len();
+        self.pending_edit = None; // full highlighter resync
+    }
+
     pub fn move_left(&mut self) {
         if self.cursor.byte == 0 {
             return;
@@ -818,7 +830,7 @@ impl Document {
         if line == 0 {
             return;
         }
-        self.set_line_char_col(line - 1, col);
+        self.move_to_line(line, col, line - 1);
     }
 
     pub fn move_down(&mut self) {
@@ -826,7 +838,20 @@ impl Document {
         if line + 1 >= self.len_lines() {
             return;
         }
-        self.set_line_char_col(line + 1, col);
+        self.move_to_line(line, col, line + 1);
+    }
+
+    /// Go to `target` keeping the screen column, so table borders stay in reach.
+    fn move_to_line(&mut self, line: usize, col: usize, target: usize) {
+        let text = |l: usize| {
+            let (s, e) = self.line_byte_range(l).unwrap_or((0, 0));
+            let mut t = self.text_slice_string(s, e);
+            t.truncate(t.trim_end_matches(['\n', '\r']).len());
+            t
+        };
+        let cell: usize = text(line).chars().take(col).map(crate::char_cells).sum();
+        let col = crate::col_at_cell(text(target).chars(), cell);
+        self.set_line_char_col(target, col);
     }
 
     pub fn set_line_char_col(&mut self, line: usize, col: usize) {
@@ -930,65 +955,166 @@ impl Document {
         true
     }
 
-    /// Place a box stroke at cursor (overwrite if a char exists), weld neighbors.
+    /// Place a box stroke at cursor (overwrite if a char exists), weld the
+    /// neighboring lines to it and step right. One undo step.
     pub fn insert_box_stroke(&mut self, stroke: crate::boxdraw::BoxStroke) {
         let (line, col) = self.cursor_line_char_col();
-        let n = if line > 0 {
-            self.char_at_line_col(line - 1, col)
-        } else {
-            None
-        };
-        let s = self.char_at_line_col(line + 1, col);
-        let w = if col > 0 {
-            self.char_at_line_col(line, col - 1)
-        } else {
-            None
-        };
-        // Look at the cell to the right of cursor (existing neighbor before overwrite).
-        let e = self.char_at_line_col(line, col + 1);
+        let [n, e, s, w] = self.neighbors(line, col);
         let ch = crate::boxdraw::join_with_stroke(stroke, n, e, s, w);
-
-        if self.char_at_line_col(line, col).is_some() {
-            self.replace_char_at_line_col(line, col, ch);
-            // Move cursor one cell right for continuous drawing.
-            self.set_line_char_col(line, col + 1);
-        } else {
-            self.insert(&ch.to_string());
+        let mut ops = Vec::new();
+        self.put_char(line, col, ch, &mut ops);
+        let around = [
+            (line.checked_sub(1), Some(col)),
+            (Some(line + 1), Some(col)),
+            (Some(line), col.checked_sub(1)),
+            (Some(line), Some(col + 1)),
+        ];
+        for (l, c) in around {
+            let (Some(l), Some(c)) = (l, c) else {
+                continue;
+            };
+            let Some(current) = self.char_at_line_col(l, c) else {
+                continue;
+            };
+            let [n, e, s, w] = self.neighbors(l, c);
+            match crate::boxdraw::weld(current, n, e, s, w) {
+                Some(joined) if joined != current => self.put_char(l, c, joined, &mut ops),
+                _ => {}
+            }
         }
-
-        self.reweld_box_at(line.saturating_sub(1), col);
-        self.reweld_box_at(line + 1, col);
-        if col > 0 {
-            self.reweld_box_at(line, col - 1);
-        }
-        self.reweld_box_at(line, col + 1);
+        self.undo.push_group(ops);
+        self.clear_selection();
+        self.pending_edit = None; // full highlighter resync
+        self.set_line_char_col(line, col + 1);
     }
 
-    fn reweld_box_at(&mut self, line: usize, col: usize) {
-        let Some(cur) = self.char_at_line_col(line, col) else {
+    /// Draw a line one cell towards `direction` and move there, joining the
+    /// lines it meets. One undo step; `false` past the top or left edge.
+    pub fn draw_box_line(&mut self, direction: crate::Direction, double: bool) -> bool {
+        let (line, col) = self.cursor_line_char_col();
+        let cell = self.cell_of(line, col);
+        let Some((next_line, next_cell)) = direction.step(line, cell) else {
+            return false;
+        };
+        let weight = if double { 2 } else { 1 };
+        let mut ops = Vec::new();
+        self.stroke_cell(line, cell, direction, weight, &mut ops);
+        let col = self.stroke_cell(next_line, next_cell, direction.opposite(), weight, &mut ops);
+        self.finish_drawing(ops, next_line, col);
+        true
+    }
+
+    /// Blank the cell under the cursor and move one cell towards `direction`.
+    pub fn erase_box_cell(&mut self, direction: crate::Direction) {
+        let (line, col) = self.cursor_line_char_col();
+        let cell = self.cell_of(line, col);
+        let mut ops = Vec::new();
+        let mut col = col;
+        if self.char_at_cell(line, cell).is_some() {
+            col = self.put_at_cell(line, cell, ' ', &mut ops);
+        }
+        let (line, col) = match direction.step(line, cell) {
+            Some((l, c)) if l < self.len_lines() => (l, crate::col_at_cell(self.line_chars(l), c)),
+            _ => (line, col),
+        };
+        self.finish_drawing(ops, line, col);
+    }
+
+    fn finish_drawing(&mut self, ops: Vec<EditOp>, line: usize, col: usize) {
+        self.undo.push_group(ops);
+        self.clear_extra_carets();
+        self.clear_selection();
+        self.pending_edit = None; // full highlighter resync
+        self.set_line_char_col(line, col);
+    }
+
+    fn line_chars(&self, line: usize) -> Vec<char> {
+        let (start, end) = self.line_byte_range(line).unwrap_or((0, 0));
+        self.text_slice_string(start, end)
+            .chars()
+            .take_while(|c| *c != '\n' && *c != '\r')
+            .collect()
+    }
+
+    /// Screen column of char `col`.
+    fn cell_of(&self, line: usize, col: usize) -> usize {
+        self.line_chars(line)
+            .into_iter()
+            .take(col)
+            .map(crate::char_cells)
+            .sum()
+    }
+
+    fn char_at_cell(&self, line: usize, cell: usize) -> Option<char> {
+        let chars = self.line_chars(line);
+        let col = crate::col_at_cell(chars.iter().copied(), cell);
+        chars.get(col).copied()
+    }
+
+    fn stroke_cell(
+        &mut self,
+        line: usize,
+        cell: usize,
+        direction: crate::Direction,
+        weight: u8,
+        ops: &mut Vec<EditOp>,
+    ) -> usize {
+        let linked = |d: crate::Direction| {
+            d.step(line, cell)
+                .and_then(|(l, c)| self.char_at_cell(l, c))
+                .and_then(crate::boxdraw::Cell::decode)
+                .is_some_and(|n| n.has_arm(d.opposite()))
+        };
+        let current = self.char_at_cell(line, cell);
+        let glyph = crate::boxdraw::Cell::stroke(current, direction, weight, linked);
+        self.put_at_cell(line, cell, glyph, ops)
+    }
+
+    /// Put a one-cell `ch` at a screen column, padding with blanks as needed.
+    /// Returns its char column.
+    fn put_at_cell(&mut self, line: usize, cell: usize, ch: char, ops: &mut Vec<EditOp>) -> usize {
+        while self.len_lines() <= line {
+            ops.push(self.insert_bytes_at(self.len_bytes(), "\n", false));
+        }
+        let chars = self.line_chars(line);
+        let col = crate::col_at_cell(chars.iter().copied(), cell);
+        let before: usize = chars.iter().take(col).map(|c| crate::char_cells(*c)).sum();
+        let lead = cell.saturating_sub(before);
+        let Some(byte) = self.byte_at_line_char(line, col) else {
+            return col;
+        };
+        let mut text = " ".repeat(lead);
+        text.push(ch);
+        if let Some(old) = chars.get(col) {
+            // Keep what follows in place when a wide char is split.
+            text.push_str(&" ".repeat(crate::char_cells(*old).saturating_sub(lead + 1)));
+            ops.extend(self.delete_range_ex(byte, byte + old.len_utf8(), false));
+        }
+        ops.push(self.insert_bytes_at(byte, &text, false));
+        col + lead
+    }
+
+    /// Chars to the north, east, south and west of a cell.
+    fn neighbors(&self, line: usize, col: usize) -> [Option<char>; 4] {
+        [
+            line.checked_sub(1)
+                .and_then(|l| self.char_at_line_col(l, col)),
+            self.char_at_line_col(line, col + 1),
+            self.char_at_line_col(line + 1, col),
+            col.checked_sub(1)
+                .and_then(|c| self.char_at_line_col(line, c)),
+        ]
+    }
+
+    /// Overwrite the char at `col` of an existing line, or append it at the end.
+    fn put_char(&mut self, line: usize, col: usize, ch: char, ops: &mut Vec<EditOp>) {
+        let Some(byte) = self.byte_at_line_char(line, col) else {
             return;
         };
-        if crate::boxdraw::BoxStroke::from_char(cur).is_none() {
-            return;
+        if let Some(old) = self.char_at_line_col(line, col) {
+            ops.extend(self.delete_range_ex(byte, byte + old.len_utf8(), false));
         }
-        let n = if line > 0 {
-            self.char_at_line_col(line - 1, col)
-        } else {
-            None
-        };
-        let s = self.char_at_line_col(line + 1, col);
-        let w = if col > 0 {
-            self.char_at_line_col(line, col - 1)
-        } else {
-            None
-        };
-        let e = self.char_at_line_col(line, col + 1);
-        let joined = crate::boxdraw::join_from_neighbors(n, e, s, w);
-        if joined != cur {
-            let saved = self.cursor.byte;
-            self.replace_char_at_line_col(line, col, joined);
-            self.cursor.byte = saved.min(self.len_bytes());
-        }
+        ops.push(self.insert_bytes_at(byte, &ch.to_string(), false));
     }
 
     /// Find next occurrence of `query` at or after `from` (byte). Wraps once.
@@ -1048,10 +1174,10 @@ impl Document {
     fn replace_whole_text(&mut self, new_text: &str) {
         let len = self.len_bytes();
         let mut ops = Vec::new();
-        if len > 0 {
-            if let Some(op) = self.delete_range_ex(0, len, false) {
-                ops.push(op);
-            }
+        if len > 0
+            && let Some(op) = self.delete_range_ex(0, len, false)
+        {
+            ops.push(op);
         }
         if !new_text.is_empty() {
             ops.push(self.insert_bytes_at(0, new_text, false));
@@ -1212,5 +1338,27 @@ mod tests {
         assert!(doc.take_pending_edit().is_none());
         doc.undo();
         assert!(doc.take_pending_edit().is_none());
+    }
+
+    #[test]
+    fn box_stroke_leaves_plain_text_alone_and_undoes_in_one_step() {
+        let mut doc = Document::from_text("-ab");
+        doc.set_line_char_col(0, 1);
+        doc.insert_box_stroke(crate::BoxStroke::H);
+        assert_eq!(doc.to_string_doc(), "-─b");
+        assert_eq!(doc.cursor_line_char_col(), (0, 2));
+        doc.undo();
+        assert_eq!(doc.to_string_doc(), "-ab");
+    }
+
+    #[test]
+    fn box_stroke_welds_lines_without_dropping_their_arms() {
+        let mut doc = Document::from_text("─ │\n   \n");
+        doc.set_line_char_col(0, 1);
+        doc.insert_box_stroke(crate::BoxStroke::H);
+        // The vertical to the right turns into a tee; the horizontal stays.
+        assert_eq!(doc.to_string_doc(), "──┤\n   \n");
+        assert!(doc.to_string_doc().is_char_boundary(doc.cursor.byte));
+        assert_eq!(doc.cursor_line_char_col(), (0, 2));
     }
 }

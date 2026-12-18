@@ -1,13 +1,21 @@
 version: 2
 updates:
+  # Monthly and grouped: one pull request per ecosystem, reviewed against CI.
+  # Actions are pinned by commit SHA in the workflows, so major bumps are done by hand.
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       cargo:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

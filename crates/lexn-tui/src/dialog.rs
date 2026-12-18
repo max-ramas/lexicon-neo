@@ -845,7 +845,7 @@ fn render_theme_edit(
 fn render_about(theme: &Theme, catalog: &Catalog, area: Rect, buf: &mut Buffer) {
     // Compact RMS card — same content family as Switcher / Memory About.
     let width = area.width.clamp(44, 62);
-    let height = 14u16.min(area.height.saturating_sub(2).max(12));
+    let height = 16u16.min(area.height.saturating_sub(2).max(12));
     let x = area.x + area.width.saturating_sub(width) / 2;
     let y = area.y + area.height.saturating_sub(height) / 3;
     let rect = Rect {
@@ -880,6 +880,9 @@ fn render_about(theme: &Theme, catalog: &Catalog, area: Rect, buf: &mut Buffer) 
         ("https://rms-ds.com".into(), false),
         ("support@rms-ds.com".into(), false),
         (catalog.t("about.license").to_string(), false),
+        (String::new(), false),
+        (catalog.t("about.support").to_string(), true),
+        ("boosty.to/rmsds · ko-fi.com/maxramas".into(), false),
         (catalog.t("about.hint").to_string(), false),
     ];
     for (i, (text, emph)) in rows.iter().enumerate() {

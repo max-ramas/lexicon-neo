@@ -571,7 +571,7 @@ dependencies = [
 
 [[package]]
 name = "lexicon-neo"
-version = "0.3.0"
+version = "0.4.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -593,14 +593,15 @@ dependencies = [
 
 [[package]]
 name = "lexn-core"
-version = "0.3.0"
+version = "0.4.3"
 dependencies = [
  "ropey",
+ "unicode-width 0.2.0",
 ]
 
 [[package]]
 name = "lexn-highlight"
-version = "0.3.0"
+version = "0.4.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -625,11 +626,11 @@ dependencies = [
 
 [[package]]
 name = "lexn-i18n"
-version = "0.3.0"
+version = "0.4.3"
 
 [[package]]
 name = "lexn-io"
-version = "0.3.0"
+version = "0.4.3"
 dependencies = [
  "encoding_rs",
  "lexn-core",
@@ -638,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "lexn-tui"
-version = "0.3.0"
+version = "0.4.3"
 dependencies = [
  "crossterm",
  "lexn-core",
@@ -1138,9 +1139,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "foldhash 0.2.0",
  "indexmap",

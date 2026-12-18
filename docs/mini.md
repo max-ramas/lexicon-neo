@@ -27,8 +27,8 @@ README and changelog.
 
 | | x86_64 | aarch64 |
 | --- | ---: | ---: |
-| `lexnm` binary | 2 106 344 | 1 774 000 |
-| `lexnm` archive | 988 535 | 933 759 |
+| `lexnm` binary | 2 196 456 | 1 839 536 |
+| `lexnm` archive | 1 028 750 | 967 828 |
 | `lexn` binary before this work | 19 986 256 | not measured |
 
 Most of the difference is the tree-sitter parse tables (about 15 MB), then the

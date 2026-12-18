@@ -6,6 +6,8 @@ pub enum Action {
     // --- modern / universal ---
     Quit,
     Save,
+    /// Close the active document; asks first when it has unsaved changes.
+    CloseDocument,
     Undo,
     Redo,
     ToggleGutter,
@@ -44,9 +46,26 @@ pub enum Action {
     ShiftBlockLeft,
     ShiftBlockRight,
     ToggleBoxDraw,
+    /// Previous cell of a Markdown table (Tab goes forward via [`Self::InsertTab`]).
+    TablePrevCell,
+    TableAlign,
+    TableInsertRow,
+    TableDeleteRow,
+    TableInsertColumn,
+    TableDeleteColumn,
+    /// Draw a line one cell that way (`true` = double); box-drawing mode.
+    DrawBox(lexn_core::Direction, bool),
+    /// Blank a cell and move; box-drawing mode with the eraser.
+    EraseBox(lexn_core::Direction),
+    /// Arrows move → draw single → draw double → erase.
+    CycleBoxPen,
     InsertBoxH,
     InsertBoxV,
     InsertChar(char),
+    /// Insert a string at the cursor (symbol picker).
+    InsertText(String),
+    /// Open the symbol and emoji picker.
+    PickSymbol,
     InsertNewline,
     InsertTab,
     Backspace,
@@ -149,10 +168,24 @@ impl Action {
         matches!(
             self,
             Self::InsertChar(_)
+                | Self::InsertText(_)
                 | Self::InsertNewline
                 | Self::InsertTab
                 | Self::Backspace
                 | Self::Delete
+        )
+    }
+
+    /// Commands that rewrite a Markdown table.
+    pub fn is_table_edit(&self) -> bool {
+        matches!(
+            self,
+            Self::TablePrevCell
+                | Self::TableAlign
+                | Self::TableInsertRow
+                | Self::TableDeleteRow
+                | Self::TableInsertColumn
+                | Self::TableDeleteColumn
         )
     }
 

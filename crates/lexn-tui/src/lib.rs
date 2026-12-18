@@ -26,6 +26,7 @@ mod recovery;
 mod session;
 mod soft_wrap;
 mod suspend;
+mod symbols;
 mod widgets;
 mod wiki_panel;
 
